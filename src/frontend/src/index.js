@@ -6,7 +6,8 @@ import App from "./App";
 import Início from "./pages/home.jsx";
 import NotFound from "./pages/404.jsx";
 import Registar from "./pages/register.jsx";
-import Entrar from "./pages/login.jsx";
+import Login from "./pages/login.jsx";
+
 
 import "./index.css";
 
@@ -22,8 +23,8 @@ const router = createBrowserRouter([
     errorElement: <NotFound />,
   },
   {
-    path: "/entrar",
-    element: <Entrar />,
+    path: "/login",
+    element: <Login />,
     errorElement: <NotFound />,
   }
 ]);
