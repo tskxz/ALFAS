@@ -10,7 +10,9 @@ from sqlalchemy.exc import SQLAlchemyError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from api.public import public_bp
+from api.public.activities import activities_bp
+from api.public.health_areas import health_areas_bp
+from api.public.news import news_bp
 from db import db
 from models import Activity
 
@@ -43,7 +45,9 @@ class PublicEndpointsTests(unittest.TestCase):
             SQLALCHEMY_DATABASE_URI="sqlite://",
         )
         db.init_app(self.app)
-        self.app.register_blueprint(public_bp, url_prefix="/api/public")
+        self.app.register_blueprint(health_areas_bp, url_prefix="/api/public")
+        self.app.register_blueprint(news_bp, url_prefix="/api/public")
+        self.app.register_blueprint(activities_bp, url_prefix="/api/public")
         self.client = self.app.test_client()
 
     def test_activity_model_has_activity_type_column(self):
