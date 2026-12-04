@@ -2,19 +2,35 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 
-import App from "./App";
-import Início from "./pages/home.jsx";
+import Home from "./pages/home.jsx";
+import HealthAreas from "./pages/health-areas.jsx";
+import News from "./pages/news.jsx";
+import Agenda from "./pages/agenda.jsx";
 import NotFound from "./pages/404.jsx";
 import Registar from "./pages/register.jsx";
 import Login from "./pages/login.jsx";
-
 
 import "./index.css";
 
 const router = createBrowserRouter([
   {
     path: "/",
-    element: <Início />,
+    element: <Home />,
+    errorElement: <NotFound />,
+  },
+  {
+    path: "/areas-de-saude",
+    element: <HealthAreas />,
+    errorElement: <NotFound />,
+  },
+  {
+    path: "/noticias",
+    element: <News />,
+    errorElement: <NotFound />,
+  },
+  {
+    path: "/agenda",
+    element: <Agenda />,
     errorElement: <NotFound />,
   },
   {

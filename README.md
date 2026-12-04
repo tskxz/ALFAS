@@ -88,3 +88,19 @@ A aplicação abrirá automaticamente no navegador em:
 
 > **Nota:** O frontend possui a configuração de proxy direcionada para `http://localhost:5000`, permitindo a comunicação direta com os endpoints da API.
 
+### Páginas públicas de informação
+
+As páginas `/areas-de-saude`, `/noticias` e `/agenda` são públicas e não requerem sessão iniciada. O frontend está preparado para consumir:
+
+| Endpoint | Campos esperados |
+| --- | --- |
+| `GET /api/public/health-areas` | `id`, `title`, `subtitle`, `description`, `icon` |
+| `GET /api/public/news` | `id`, `title`, `description`, `author`, `news_date`, `healtharea_id` |
+| `GET /api/public/activities` | `id`, `title`, `description`, `activity_datetime`, `url`, `healtharea_id`, `activity_type` |
+
+Cada endpoint pode devolver uma lista JSON ou um objeto com a lista na propriedade `items`. `healtharea_title` pode ser incluído nas respostas de notícias e atividades para apresentar o nome da área associada.
+
+O modelo `Activity` atual não tem um campo `activity_type`. Para distinguir webinars de workshops na agenda, o backend deve incluir esse valor na resposta. Sem ele, o frontend apresenta o rótulo genérico “Atividade”.
+
+Estes endpoints ainda não estão implementados pelo backend. Até estarem disponíveis, o frontend apresenta conteúdo demonstrativo e informa quando não consegue carregar dados da API. A integração está preparada em `src/frontend/src/services/publicContent.js` e não requer autenticação.
+
