@@ -197,10 +197,15 @@ class PublicEndpointsTests(unittest.TestCase):
             "/api/public/activities",
         ):
             with self.subTest(path=path):
-                with self.app.app_context(), patch.object(db, "session", session):
+                with (
+                    self.app.app_context(),
+                    patch.object(db, "session", session),
+                    self.assertLogs(self.app.logger, level="ERROR") as logs,
+                ):
                     response = self.client.get(path)
                 self.assertEqual(response.status_code, 500)
                 self.assertIn("error", response.get_json())
+                self.assertTrue(logs.output)
 
 
 if __name__ == "__main__":
