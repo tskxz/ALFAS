@@ -161,6 +161,7 @@ ACTIVITIES
 - id INT PK
 - title VARCHAR(200) NOT NULL
 - description TEXT
+- activity_type VARCHAR(50)
 - activity_datetime DATETIME
 - url VARCHAR(500)
 - healtharea_id INT FK -> HEALTHAREAS.id
