@@ -265,15 +265,18 @@
 ---
 
 ## Tabela: activities
-| Atributo | Tipo / Modificadores |
-| :--- | :--- |
-| `id` | BIGINT Unsigned | NOT NULL | PK | Auto-Increment |
-| `title` | VARCHAR(255) | NOT NULL |
-| `description` | TEXT | NULL |
-| `activity_datetime` | DATETIME | NOT NULL |
-| `url` | VARCHAR(500) | NULL |
-| `healtharea_id` | INT Unsigned | NOT NULL | FK (healthareas.id) |
-| `resourcestate_id` | INT Unsigned | NOT NULL | FK (resourcestates.id) |
+**Descrição:** Regista os eventos e atividades da agenda (ex: Webinars, Workshops).
+
+| Atributo | Tipo / Modificadores | Descrição |
+| :--- | :--- | :--- |
+| `id` | BIGINT Unsigned \| NOT NULL \| PK \| Auto-Increment | ID único da atividade. |
+| `title` | VARCHAR(255) \| NOT NULL | Título da atividade. |
+| `description` | TEXT \| NULL | Descrição da atividade. |
+| `activity_type` | VARCHAR(50) \| NULL \| Default: NULL | Tipo de atividade (ex: Webinar, Workshop). |
+| `activity_datetime` | DATETIME \| NOT NULL | Data e hora da atividade. |
+| `url` | VARCHAR(500) \| NULL | URL de acesso ou inscrição. |
+| `healtharea_id` | INT Unsigned \| NOT NULL \| FK (healthareas.id) | Área de saúde associada. |
+| `resourcestate_id` | INT Unsigned \| NOT NULL \| FK (resourcestates.id) | Estado de publicação. |
 
 ---
 

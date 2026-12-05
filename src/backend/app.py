@@ -7,6 +7,9 @@ import mysql.connector
 from db import db
 from api.auth.register import register_bp
 from api.auth.login import auth_bp
+from api.public.activities import activities_bp
+from api.public.health_areas import health_areas_bp
+from api.public.news import news_bp
 from api.schoolyears import schoolyears_bp
 
 # Carrega os modelos para o Flask-Migrate reconhecer as tabelas.
@@ -44,6 +47,9 @@ CORS(app)
 app.register_blueprint(schoolyears_bp, url_prefix="/api")
 app.register_blueprint(register_bp, url_prefix="/api")
 app.register_blueprint(auth_bp, url_prefix="/api/auth")
+app.register_blueprint(health_areas_bp, url_prefix="/api/public")
+app.register_blueprint(news_bp, url_prefix="/api/public")
+app.register_blueprint(activities_bp, url_prefix="/api/public")
 
 
 @app.get("/api/hello")
