@@ -30,7 +30,7 @@
 * **ResourceUser & ResourceLevelUser (Entidades de Associação / Gamificação e Progresso)**
   * **Atributos:** `id`, `user_id`, `resource_id` / `resourcelevel_id`, `favorite`, `progress`
 * **News, Activity & Content (Entidades - Biblioteca Virtual)**
-  * **Atributos:** `id`, `title`, `description`, `author`, `url`, `news_date` / `activity_datetime`, `healtharea_id`, `resourcestate_id`
+  * **Atributos:** `id`, `title`, `description`, `author`, `url`, `news_date` / `activity_datetime`, `activity_type`, `healtharea_id`, `resourcestate_id`
 
 ### Objetos de Valor (Value Objects)
 Entidades imutáveis representativas de estados, tipos ou tabelas de domínio auxiliar:
