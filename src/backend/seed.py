@@ -35,27 +35,21 @@ from app import app
 def seed_database():
     print("Starting database seed...")
 
-    # =========================
-    # ROLES
-    # =========================
+    # Roles
     roles = ["Administrator", "Content Manager", "Registado"]
 
     for role_name in roles:
         if not Role.query.filter_by(name=role_name).first():
             db.session.add(Role(name=role_name))
 
-    # =========================
-    # GENDERS
-    # =========================
+    # Genders
     genders = ["Feminino", "Masculino", "Outro"]
 
     for gender_name in genders:
         if not Gender.query.filter_by(gender=gender_name).first():
             db.session.add(Gender(gender=gender_name))
 
-    # =========================
-    # SCHOOL YEARS
-    # =========================
+    # School years
     schoolyears = [
         "1.º ano",
         "2.º ano",
@@ -78,54 +72,42 @@ def seed_database():
         if not Schoolyear.query.filter_by(schoolyear=schoolyear_name).first():
             db.session.add(Schoolyear(schoolyear=schoolyear_name))
 
-    # =========================
-    # USER STATES
-    # =========================
+    # User states
     userstates = ["Ativo", "Pendente", "Inativo"]
 
     for state_name in userstates:
         if not Userstate.query.filter_by(state=state_name).first():
             db.session.add(Userstate(state=state_name))
 
-    # =========================
-    # RESOURCE STATES
-    # =========================
+    # Resource states
     resourcestates = ["Publicado", "Rascunho", "Arquivado"]
 
     for state_name in resourcestates:
         if not Resourcestate.query.filter_by(state=state_name).first():
             db.session.add(Resourcestate(state=state_name))
 
-    # =========================
-    # RESOURCE TYPES
-    # =========================
+    # Resource types
     resourcetypes = ["Workshop", "Webinar", "Artigo", "Vídeo", "Curso"]
 
     for type_name in resourcetypes:
         if not Resourcetype.query.filter_by(type=type_name).first():
             db.session.add(Resourcetype(type=type_name))
 
-    # =========================
-    # QUIZ TYPES
-    # =========================
+    # Quiz types
     quiztypes = ["Diagnóstico", "Avaliação", "Final"]
 
     for type_name in quiztypes:
         if not Quiztype.query.filter_by(type=type_name).first():
             db.session.add(Quiztype(type=type_name))
 
-    # =========================
-    # QA STATES
-    # =========================
+    # Qa states
     qastates = ["Publicado", "Rascunho"]
 
     for state_name in qastates:
         if not Qastate.query.filter_by(state=state_name).first():
             db.session.add(Qastate(state=state_name))
 
-    # =========================
-    # HEALTH AREAS
-    # =========================
+    # Health areas
     healthareas = [
         {
             "title": "Saúde Mental",
@@ -179,9 +161,7 @@ def seed_database():
                 )
             )
 
-    # =========================
-    # TEST USERS
-    # =========================
+    # Test users
     test_users = [
         {
             "name": "Admin ALFAS",
@@ -274,9 +254,7 @@ def seed_database():
                 )
             )
 
-    # =========================
-    # RESOURCES
-    # =========================
+    # Resources
     resources = [
         {
             "name": "Gerir a Ansiedade",
@@ -386,9 +364,7 @@ def seed_database():
                     )
                 )
 
-    # ==================================================
-    # QUIZZES
-    # ==================================================
+    # Quizzes
     quizzes_data = [
         {
             "resource_name": "Gerir a Ansiedade",
@@ -466,9 +442,7 @@ def seed_database():
 
     db.session.flush()
 
-    # ==================================================
-    # QUESTIONS AND ANSWERS
-    # ==================================================
+    # Questions and Answers
 
     questions_data = {
         "Gerir a Ansiedade": [
@@ -694,9 +668,7 @@ def seed_database():
 
     db.session.flush()
 
-    # ==================================================
-    # QUIZ USER RESULTS
-    # ==================================================
+    # Quiz user results
 
     quiz_results = {
         "ana@alfas.test": {
@@ -764,9 +736,7 @@ def seed_database():
     db.session.flush()
 
 
-    # ==================================================
-    # RESOURCE USER PROGRESS
-    # ==================================================
+    # Resource user progress
 
     resource_progress = {
         "ana@alfas.test": {
@@ -863,9 +833,7 @@ def seed_database():
 
     db.session.flush()
 
-    # =========================
-    # CONTENT TYPES
-    # =========================
+    # Content types
     contenttypes = ["Artigo", "Vídeo", "Infográfico", "PDF"]
 
     for type_name in contenttypes:
