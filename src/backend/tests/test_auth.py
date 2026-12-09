@@ -96,6 +96,28 @@ class AuthEndpointTests(unittest.TestCase):
         response = self.client.post("/api/auth/login", json={"email": "user@example.pt"})
         self.assertEqual(response.status_code, 400)
 
+    def test_role_test_endpoint_enforces_admin_or_manager(self):
+        from api.auth.tokens import create_access_token
+
+        self.assertEqual(self.client.get("/api/auth/role-test").status_code, 401)
+
+        with self.app.app_context():
+            user_token = create_access_token(42, ["Registado"])
+            admin_token = create_access_token(1, ["Admin"])
+
+        forbidden = self.client.get(
+            "/api/auth/role-test",
+            headers={"Authorization": f"Bearer {user_token}"},
+        )
+        self.assertEqual(forbidden.status_code, 403)
+
+        allowed = self.client.get(
+            "/api/auth/role-test",
+            headers={"Authorization": f"Bearer {admin_token}"},
+        )
+        self.assertEqual(allowed.status_code, 200)
+        self.assertEqual(allowed.get_json()["role"], "Admin")
+
 
 if __name__ == "__main__":
     unittest.main()
