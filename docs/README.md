@@ -2,6 +2,10 @@
 
 Plataforma web de literacia em saúde desenvolvida para estudantes do ensino básico e secundário, professores e profissionais de saúde.
 
+## Design
+
+- [Guia de estilo web](./guia-de-estilo-web.md): paleta, contrastes WCAG, tipografia, iconografia e componentes de UI.
+
 ## Funcionalidades
 
 - **Formações:** Webinars e workshops temáticos com vídeos e materiais de apoio.
