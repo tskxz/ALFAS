@@ -2,7 +2,7 @@ from flask import Blueprint, current_app, g, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.security import check_password_hash
 
-from api.auth.authorization import token_required
+from api.auth.authorization import role_required, token_required
 from api.auth.tokens import ACCESS_TOKEN_TTL_SECONDS, create_access_token
 from db import db
 from models import Role, RoleUser, User, Userstate
@@ -76,6 +76,20 @@ def login():
 def current_session():
     return jsonify(
         {
+            "user_id": g.authenticated_user_id,
+            "role": g.authenticated_role,
+            "roles": g.authenticated_roles,
+        }
+    ), 200
+
+
+@auth_bp.get("/role-test")
+@token_required
+@role_required(["Admin", "Manager"])
+def role_test():
+    return jsonify(
+        {
+            "message": "Acesso autorizado.",
             "user_id": g.authenticated_user_id,
             "role": g.authenticated_role,
             "roles": g.authenticated_roles,

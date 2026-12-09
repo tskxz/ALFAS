@@ -1,12 +1,13 @@
-from flask import Blueprint, current_app, g, jsonify
+from flask import current_app, g, jsonify
 from sqlalchemy.exc import SQLAlchemyError
 
 from api.auth.authorization import token_required
 from db import db
 from models import User, Userstate
 
+from .resources_overview import metrics_bp
 
-metrics_bp = Blueprint("metrics", __name__)
+
 METRICS_ROLES = {"Admin", "Manager"}
 
 
