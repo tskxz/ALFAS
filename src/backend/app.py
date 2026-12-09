@@ -52,8 +52,8 @@ app.register_blueprint(auth_bp, url_prefix="/api/auth")
 app.register_blueprint(health_areas_bp, url_prefix="/api/public")
 app.register_blueprint(news_bp, url_prefix="/api/public")
 app.register_blueprint(activities_bp, url_prefix="/api/public")
-app.register_blueprint(users_bp, url_prefix="/api/users")
 app.register_blueprint(metrics_bp, url_prefix="/api/metrics")
+app.register_blueprint(users_bp, url_prefix="/api/users")
 
 
 @app.get("/api/hello")
