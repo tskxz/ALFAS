@@ -23,6 +23,10 @@ Plataforma web de literacia em saúde desenvolvida para estudantes do ensino bá
 - **Backend:** Python com Flask
 - **Base de Dados:** MySQL / SQL Server
 
+## Personas
+
+- [Personas e percursos de utilização](./misc/personas-utilizadores.md): estudante do ensino secundário e gestor de conteúdos/docente-formador.
+
 ---
 
 ## Como Executar o Projeto
