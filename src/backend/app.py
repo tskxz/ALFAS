@@ -13,7 +13,7 @@ from api.public.health_areas import health_areas_bp
 from api.public.news import news_bp
 from api.schoolyears import schoolyears_bp
 from api.users.profile import users_bp
-
+import api.users.completed_resources  # noqa: F401  regista a rota no users_bp
 # Carrega os modelos para o Flask-Migrate reconhecer as tabelas.
 from models import (
     Activity,
