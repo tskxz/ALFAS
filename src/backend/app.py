@@ -13,6 +13,8 @@ from api.public.health_areas import health_areas_bp
 from api.public.news import news_bp
 from api.schoolyears import schoolyears_bp
 from api.users.profile import users_bp
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 
 # Carrega os modelos para o Flask-Migrate reconhecer as tabelas.
 from models import (
@@ -54,6 +56,19 @@ app.register_blueprint(news_bp, url_prefix="/api/public")
 app.register_blueprint(activities_bp, url_prefix="/api/public")
 app.register_blueprint(metrics_bp, url_prefix="/api/metrics")
 app.register_blueprint(users_bp, url_prefix="/api/users")
+
+limiter = Limiter(
+    get_remote_address,
+    app=app,
+    storage_uri="memory://",
+)
+limiter.limit("5 per minute")(auth_bp)
+limiter.limit("5 per minute")(register_bp)
+
+
+@app.errorhandler(429)
+def ratelimit_handler(e):
+    return jsonify({"error": "Demasiadas tentativas. Tente novamente dentro de 1 minuto."}), 429
 
 
 @app.get("/api/hello")
