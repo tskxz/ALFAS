@@ -1,6 +1,11 @@
 # Guia de estilo web
 
-Este guia define as regras visuais recomendadas para manter a plataforma ALFAS coerente, legível e acessível. Parte da identidade já usada no frontend (azul-navy, teal, coral, Inter e cartões de cantos arredondados) e define combinações seguras para texto e controlos.
+Este guia define as regras visuais para manter a plataforma ALFAS coerente, legível e acessível. A fonte oficial é o protótipo de alta fidelidade (`docs/prototipo/Protótipo-Alphas.pdf`), em especial a página "ALFAS / Sistema de interface".
+
+Para separar o que vem do protótipo do que é proposta deste guia, os valores estão marcados assim:
+
+- **Oficial:** valor definido ou usado no protótipo. É o valor a usar na implementação.
+- **Recomendação:** ajuste de acessibilidade que não existe no protótipo. Aplica-se quando o valor oficial não cumpre o contraste WCAG AA, ou quando o protótipo não define o caso.
 
 ## 1. Princípios
 
@@ -11,28 +16,31 @@ Este guia define as regras visuais recomendadas para manter a plataforma ALFAS c
 
 ## 2. Paleta de cores
 
-| Papel | Token sugerido | Cor | Utilização |
-| --- | --- | --- | --- |
-| Primária escura | `ink` | `#173D54` | Texto principal, títulos, navegação e botões primários |
-| Primária clara | `teal` | `#55B8AD` | Superfícies de marca, ilustração e detalhes decorativos |
-| Secundária | `blue` | `#2E83A8` | Elementos gráficos e superfícies; não usar com texto branco pequeno |
-| Acento | `coral` | `#F39A78` | Ilustração, realces e decoração; não usar com texto branco pequeno |
-| Ação acessível | `action` | `#205574` | Links e ações que precisem de uma cor azul com contraste AA |
-| Texto secundário | `ink-soft` | `#526D7C` | Texto auxiliar em fundos claros |
-| Fundo | `paper` | `#F5F8F8` | Fundo geral de páginas e secções |
-| Superfície | `white` | `#FFFFFF` | Cartões, campos e modais |
-| Contorno | `line` | `#E3EBEC` | Separadores e contornos não essenciais |
+| Papel | Token sugerido | Cor | Origem | Utilização |
+| --- | --- | --- | --- | --- |
+| Títulos e navegação | `ink` | `#153D5B` | Oficial | Texto principal, títulos, navegação e números de métricas |
+| Ações | `blue` | `#2E83A8` | Oficial | Botões principais, links, etiquetas de secção e seleção |
+| Progresso e sucesso | `teal` | `#55B8AD` | Oficial | Barras de progresso, gráficos e estados concluídos |
+| Destaques pontuais | `coral` | `#F39A78` | Oficial | Realces pontuais e decoração; uso raro |
+| Fundos | `paper` | `#F3F7F9` | Oficial | Fundo geral de páginas e secções |
+| Superfície | `white` | `#FFFFFF` | Oficial | Cartões, campos, barras de navegação e modais |
+| Texto secundário | `ink-soft` | `#526E80` | Oficial (medido no protótipo) | Descrições, metadados e texto auxiliar |
+| Contorno e trilho | `line` | `#D9E5EB` | Oficial (medido no protótipo) | Contornos de cartões e campos, trilho das barras de progresso |
+| Ação acessível | `action` | `#205574` | Recomendação | Texto de links e botões com texto branco quando `#2E83A8` não atinge AA (ver contraste) |
+
+As cores marcadas como "medido no protótipo" não estão na legenda de cores da página "Sistema de interface", mas são as que o protótipo usa de forma consistente em todos os ecrãs.
 
 ### Estados de feedback
 
-| Estado | Texto/ícone | Fundo | Utilização |
-| --- | --- | --- | --- |
-| Sucesso | `#23675F` | `#EFF9F7` | Confirmações e operações concluídas |
-| Aviso | `#7A4B00` | `#FFF3CC` | Atenção necessária, sem indicar falha |
-| Erro | `#8C3F2A` | `#FFF6F2` | Erros de validação e operações falhadas |
-| Informação | `#205574` | `#F3F7F9` | Informação neutra e avisos informativos |
+| Estado | Título | Texto/ícone | Fundo | Origem | Utilização |
+| --- | --- | --- | --- | --- | --- |
+| Sucesso | `#153D5B` | `#526E80` | `#E8F5F2` | Oficial | Confirmações e operações concluídas |
+| Erro | `#153D5B` | `#526E80` | `#FFF1EB` | Oficial | Erros de validação e operações falhadas |
+| Vazio | `#153D5B` | `#526E80` | `#FFFFFF` | Oficial | Listas ou áreas ainda sem conteúdo |
+| Aviso | `#7A4B00` | `#7A4B00` | `#FFF3CC` | Recomendação | Atenção necessária, sem indicar falha (não existe no protótipo) |
+| Informação | `#205574` | `#205574` | `#F3F7F9` | Recomendação | Informação neutra (não existe no protótipo) |
 
-Manter o texto e os ícones de estado com a cor escura indicada. O fundo colorido, por si só, não comunica o estado: incluir uma mensagem clara e, quando útil, um ícone.
+No protótipo, o estado é dado pelo fundo e pelo título ("Erro", "Sucesso", "Vazio"). Como recomendação de acessibilidade, o estado nunca deve depender só da cor de fundo: manter um título ou mensagem explícita e, quando útil, um ícone (`CircleCheck`, `CircleX`).
 
 ### Contraste WCAG
 
@@ -40,19 +48,28 @@ Os rácios abaixo foram calculados segundo a fórmula de luminância relativa WC
 
 | Primeiro plano | Fundo | Rácio | Resultado para texto normal |
 | --- | --- | ---: | --- |
-| `#173D54` | `#FFFFFF` | 11,46:1 | AA |
-| `#173D54` | `#F5F8F8` | 10,73:1 | AA |
-| `#526D7C` | `#FFFFFF` | 5,47:1 | AA |
-| `#526D7C` | `#F5F8F8` | 5,12:1 | AA |
+| `#153D5B` | `#FFFFFF` | 11,35:1 | AA |
+| `#153D5B` | `#F3F7F9` | 10,53:1 | AA |
+| `#153D5B` | `#E8F5F2` | 10,15:1 | AA |
+| `#153D5B` | `#FFF1EB` | 10,29:1 | AA |
+| `#526E80` | `#FFFFFF` | 5,38:1 | AA |
+| `#526E80` | `#F3F7F9` | 4,99:1 | AA |
 | `#205574` | `#FFFFFF` | 8,04:1 | AA |
-| `#23675F` | `#EFF9F7` | 6,16:1 | AA |
+| `#205574` | `#F3F7F9` | 7,46:1 | AA |
 | `#7A4B00` | `#FFF3CC` | 6,68:1 | AA |
-| `#8C3F2A` | `#FFF6F2` | 6,90:1 | AA |
-| `#FFFFFF` | `#2E83A8` | 4,26:1 | Não conforme |
+| `#2E83A8` | `#FFFFFF` | 4,26:1 | Não conforme (só texto grande) |
+| `#2E83A8` | `#F3F7F9` | 3,95:1 | Não conforme (só texto grande) |
+| `#FFFFFF` | `#2E83A8` | 4,26:1 | Não conforme (só texto grande) |
 | `#FFFFFF` | `#55B8AD` | 2,37:1 | Não conforme |
 | `#FFFFFF` | `#F39A78` | 2,16:1 | Não conforme |
+| `#153D5B` | `#55B8AD` | 4,78:1 | AA |
+| `#55B8AD` | `#D9E5EB` | 1,85:1 | Não conforme como indicador gráfico |
 
-As cores azul, teal e coral não devem ser usadas como fundo de texto branco normal. Para botões, usar `ink` ou `action` com texto branco; sobre superfícies teal ou coral, usar texto escuro e confirmar o contraste no contexto real. Não usar `line` como único indicador de foco, limite de campo ou estado. O foco recomendado é um contorno sólido `#205574` ou `#173D54`, com pelo menos 3 px e afastamento visível.
+**Oficial:** o protótipo usa texto branco sobre `#2E83A8` nos botões principais e `#2E83A8` em links e etiquetas de secção.
+
+**Recomendação:** `#2E83A8` com texto branco ou sobre fundos claros só cumpre AA em texto grande (a partir de 24 px normal ou 18,66 px a negrito). Para texto de botão e links abaixo desse tamanho, usar `action` (`#205574`), ou manter `#2E83A8` e aumentar o texto. Teal e coral nunca levam texto branco; sobre eles, usar `ink`.
+
+**Foco:** o protótipo mostra o foco como um contorno `#153D5B` de cerca de 3 px à volta do botão (terceiro botão da página "Sistema de interface"). Usar este contorno em todos os controlos. Não usar `line` como único indicador de foco, limite de campo ou estado.
 
 ## 3. Tipografia
 
@@ -92,8 +109,9 @@ Usar uma escala base de 4 px: `4, 8, 12, 16, 24, 32, 48, 64, 80`. Manter os espa
 
 ### Botões
 
-- Ação principal: fundo `ink`, texto branco, peso 700, altura mínima 48 px, espaçamento horizontal de 16–20 px e raio de 8–10 px.
-- Ação secundária: fundo branco ou transparente, texto `action`, contorno visível; não competir visualmente com a ação principal.
+- Ação principal (oficial): fundo `blue` (`#2E83A8`), texto branco, peso 600–700, altura mínima 48 px e raio de 8–10 px. Recomendação: em texto pequeno, usar fundo `action` (`#205574`) para cumprir AA.
+- Ação secundária (oficial): fundo branco, texto `ink`, contorno `line`; não competir visualmente com a ação principal.
+- Etiqueta de estado (oficial): pílula com fundo `#E8F5F2`, contorno `line`, texto `ink` e ícone de visto, por exemplo "✓ Concluído".
 - Estados: `hover` com alteração subtil de fundo, `focus-visible` com contorno de 3 px, `active` claramente distinguível e `disabled` com indicação visual e atributo `disabled`. Nunca remover o foco sem substituição.
 - Usar `<button>` para ações e links para navegação. O rótulo deve descrever o resultado, não apenas “Clique aqui”.
 
@@ -124,6 +142,47 @@ Usar uma escala base de 4 px: `4, 8, 12, 16, 24, 32, 48, 64, 80`. Manter os espa
 - Garantir foco visível, ordem de teclado previsível e alvos de toque de pelo menos 44 × 44 px sempre que possível.
 - Em ecrãs estreitos, adaptar o layout sem esconder destinos essenciais; qualquer menu recolhível deve ter controlo identificado, estado expandido comunicado e navegação por teclado.
 
+### Barras de progresso
+
+- Oficial: trilho `line` (`#D9E5EB`), preenchimento `teal` (`#55B8AD`), altura de cerca de 8 px e cantos arredondados, dentro de um cartão branco.
+- Mostrar sempre o valor em texto junto à barra, como no protótipo: "O teu progresso · 60%".
+- Recomendação: o contraste entre teal e o trilho é baixo (1,85:1), por isso a percentagem em texto é obrigatória. Usar `role="progressbar"` com `aria-valuenow`, `aria-valuemin` e `aria-valuemax`.
+
+### Filtros e pesquisa
+
+- Oficial: campo de pesquisa com label visível por cima ("Pesquisar formações", "Pesquisar utilizadores") e filtros como botões de seleção brancos com o valor atual e uma seta: "Categoria: todas", "Tema: todos", "Destinatários: todos", "Período: novembro de 2026", "Permissão: todas".
+- Os filtros ficam na mesma linha que a pesquisa em desktop e empilham em mobile.
+- Mostrar o número de resultados por baixo dos filtros, por exemplo "3 formações disponíveis".
+- Recomendação: usar `<select>` ou um botão com `aria-expanded`, e anunciar a alteração do número de resultados.
+
+### Cartões de métricas
+
+- Oficial: cartão branco com contorno `line`. Por cima, o nome da métrica em `ink-soft`; ao meio, o número grande em `ink` a negrito; por baixo, o contexto em `ink-soft` ("Total de contas", "312 / 486 inscrições").
+- Na área do estudante, os números têm dois dígitos ("01", "02"); na administração, usam separador de milhares com espaço ("1 240") e vírgula decimal ("64,2%").
+- Em desktop ficam em grelha de 3 ou 4 colunas; em mobile, numa coluna.
+
+### Gráficos de barras
+
+- Oficial: barras horizontais `teal` sobre trilho `line`, com o rótulo à esquerda ("Semana 1") e o valor à direita, a negrito. Por cima, o período e o total ("Novembro de 2026 · Total: 312").
+- Recomendação: o valor em texto é obrigatório, porque a barra sozinha não chega para leitores de ecrã nem para baixo contraste.
+
+### Tabelas e listas de dados
+
+- Oficial: na administração, as listas são linhas dentro de um cartão branco: nome a negrito e email por baixo, seguidos dos controlos da linha ("Utilizador ▾", "Guardar permissão"). A lista de conteúdos segue o mesmo padrão, com tipo, título, data de atualização e ação "Editar".
+- Recomendação: em desktop, implementar como `<table>` com cabeçalhos (`<th scope="col">`); em mobile, cada linha passa a cartão. Cada ação deve ter um nome acessível com o item, por exemplo `aria-label="Guardar permissão de Ana Silva"`.
+
+### Permissões
+
+- Oficial: a permissão de cada utilizador muda num seletor ("Utilizador", "Gestor", "Administrador") e grava-se com o botão secundário "Guardar permissão" da mesma linha.
+- Oficial: o cartão "Permissões por papel" descreve cada papel com o nome a negrito em `ink` e o que pode fazer em `ink-soft`.
+- Na navegação, cada papel vê só as suas secções: visitante (Início, Formações, Biblioteca, Agenda), utilizador (O meu painel, Formações, Biblioteca, Conquistas) e gestor/administrador (Conteúdos, Questionários, Utilizadores, Métricas).
+- Recomendação: mostrar uma mensagem de confirmação depois de guardar e pedir confirmação antes de retirar permissões de administrador.
+
+### Estados vazios
+
+- Oficial: cartão branco com título em `ink` ("Vazio") e uma frase em `ink-soft` que diz o que falta e o próximo passo, por exemplo "Ainda não tens certificados. Conclui uma formação."
+- A frase deve convidar à ação, não pedir desculpa. Quando houver uma ação óbvia, juntar um botão secundário para ela.
+
 ## 6. Lista de verificação
 
 - [ ] Texto normal atinge contraste de 4,5:1 e texto grande, 3:1.
@@ -131,3 +190,4 @@ Usar uma escala base de 4 px: `4, 8, 12, 16, 24, 32, 48, 64, 80`. Manter os espa
 - [ ] Interface utilizável por teclado, com nomes acessíveis e foco numa ordem lógica.
 - [ ] Campos têm labels; erros e estados incluem texto descritivo.
 - [ ] Ícones, botões, cartões, modais e navegação seguem as regras acima em desktop e dispositivos móveis.
+- [ ] Cores, barras de progresso, filtros, métricas, tabelas, permissões e estados vazios usam os valores oficiais do protótipo, e cada desvio está marcado como recomendação.
