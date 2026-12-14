@@ -5,14 +5,16 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from flask import Flask
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 from werkzeug.security import generate_password_hash
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from api.auth.login import auth_bp
+from api.auth.register import register_bp
 from db import db
 from models import Role, RoleUser, User, Userstate
-
     
 class FakeSession:
     def __init__(self, roles=()):
@@ -117,6 +119,63 @@ class AuthEndpointTests(unittest.TestCase):
         )
         self.assertEqual(allowed.status_code, 200)
         self.assertEqual(allowed.get_json()["role"], "Admin")
+
+    def test_login_neutral_error_message_for_unknown_or_wrong_credentials(self):
+        with self.app.app_context(), patch.object(User, "query", user_query(None)):
+            unknown_email_res = self.client.post(
+                "/api/auth/login",
+                json={"email": "naoexiste@example.pt", "password": "Password1"},
+            )
+
+        with self.app.app_context(), patch.object(User, "query", user_query(self.user)):
+            wrong_pass_res = self.client.post(
+                "/api/auth/login",
+                json={"email": "user@example.pt", "password": "WrongPassword1"},
+            )
+
+        self.assertEqual(unknown_email_res.status_code, 401)
+        self.assertEqual(wrong_pass_res.status_code, 401)
+        self.assertEqual(unknown_email_res.get_json(), {"error": "Credenciais inválidas."})
+        self.assertEqual(wrong_pass_res.get_json(), {"error": "Credenciais inválidas."})
+
+    def test_register_duplicate_email_returns_neutral_response(self):
+        self.app.register_blueprint(register_bp, url_prefix="/api")
+        payload = {
+            "name": "Utilizador Teste",
+            "email": "user@example.pt",
+            "birth_date": "2000-01-01",
+            "schoolyear": "10.º ano",
+            "gender": "Feminino",
+            "password": "Password1",
+        }
+        with self.app.app_context(), patch.object(User, "query", user_query(self.user)):
+            response = self.client.post("/api/auth/register", json=payload)
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.get_json(), {"message": "Pedido de registo recebido."})
+
+    def test_rate_limiting_blocks_excessive_login_attempts_with_429(self):
+        limiter = Limiter(get_remote_address, app=self.app, storage_uri="memory://")
+        limiter.limit("5 per minute")(auth_bp)
+
+        @self.app.errorhandler(429)
+        def ratelimit_handler(e):
+            return {"error": "Demasiadas tentativas. Tente novamente dentro de 1 minuto."}, 429
+
+        with self.app.app_context(), patch.object(User, "query", user_query(self.user)):
+            for _ in range(5):
+                res = self.client.post(
+                    "/api/auth/login",
+                    json={"email": "user@example.pt", "password": "incorrect"},
+                )
+                self.assertEqual(res.status_code, 401)
+
+            blocked = self.client.post(
+                "/api/auth/login",
+                json={"email": "user@example.pt", "password": "incorrect"},
+            )
+            self.assertEqual(blocked.status_code, 429)
+            self.assertIn("error", blocked.get_json())
 
 
 if __name__ == "__main__":
