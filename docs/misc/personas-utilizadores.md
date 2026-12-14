@@ -1,12 +1,10 @@
-# Personas e percursos de utilização — ALFAS
+# Personas e percursos de utilização
 
 ## Objetivo e âmbito
 
 Este documento descreve duas personas de referência para orientar decisões de UX na plataforma ALFAS: um estudante do ensino secundário e um gestor de conteúdos com responsabilidades de docência/formação. Inclui os seus objetivos, motivações, necessidades, dificuldades e percursos pretendidos.
 
-As personas são **hipóteses de design**, construídas a partir dos atores, requisitos e fluxos visuais do protótipo do ALFAS; não representam entrevistas nem investigação de campo já realizada. Idades, comportamentos e dificuldades individuais devem ser validados com estudantes, docentes e gestores reais. O protótipo mostra a experiência pretendida, não garante que todas as etapas estejam já implementadas.
-
-## Persona 1 — estudante do ensino secundário
+## Persona 1 - estudante do ensino secundário
 
 ### Perfil
 
@@ -65,7 +63,7 @@ Beatriz pesquisa uma formação pelo título ou palavra-chave e pode filtrar por
 | Avaliação final | Depois de concluir os módulos, responde à avaliação final de 10 perguntas. | Dúvidas sobre submissão, resultado ou critério de recompensa. | Explicar que a avaliação final mede o percurso e informar que 85% ou mais desbloqueia badge e certificado. |
 | Resultado e conquistas | Vê a classificação, a comparação pré/pós e as opções para consultar ou descarregar o certificado. | Uma nota isolada não mostra a evolução nem indica o próximo passo. | Mostrar ambas as classificações, diferença em pontos percentuais, estado da recompensa e ações de retorno à formação/painel. |
 
-## Persona 2 — gestor de conteúdos / docente-formador
+## Persona 2 - gestor de conteúdos
 
 ### Perfil
 
@@ -137,9 +135,9 @@ Rui prepara uma formação sobre uma área de saúde. Na área de gestão de con
 
 ## Implicações para a experiência
 
-1. Usar linguagem simples, direta e não julgadora na área do estudante; explicar termos de saúde e de avaliação quando aparecem.
-2. Tornar o percurso de aprendizagem visível, incluindo pré-requisitos, progresso, submissão e próximos passos.
-3. Projetar primeiro para ecrãs móveis na área pública e garantir navegação por teclado, contraste e mensagens de estado acessíveis.
-4. Separar visual e funcionalmente as tarefas de gestão de conteúdos das tarefas de análise de resultados.
-5. Explicar as métricas e as suas limitações junto aos indicadores, sem sugerir conclusões que os dados não suportam.
-6. Minimizar a exposição de dados pessoais em dashboards e exportações e respeitar as permissões por papel.
+- Usar linguagem simples, direta e não julgadora na área do estudante; explicar termos de saúde e de avaliação quando aparecem.
+- Tornar o percurso de aprendizagem visível, incluindo pré-requisitos, progresso, submissão e próximos passos.
+- Projetar primeiro para ecrãs móveis na área pública e garantir navegação por teclado, contraste e mensagens de estado acessíveis.
+- Separar visual e funcionalmente as tarefas de gestão de conteúdos das tarefas de análise de resultados.
+- Explicar as métricas e as suas limitações junto aos indicadores, sem sugerir conclusões que os dados não suportam.
+- Minimizar a exposição de dados pessoais em dashboards e exportações e respeitar as permissões por papel.
