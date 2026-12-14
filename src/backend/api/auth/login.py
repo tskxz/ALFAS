@@ -30,11 +30,11 @@ def login():
     try:
         user = User.query.filter(db.func.lower(User.email) == email.strip().lower()).first()
         if not user or not check_password_hash(user.password, password):
-            return jsonify({"error": "Email ou palavra-passe inválidos."}), 401
+            return jsonify({"error": "Credenciais inválidas."}), 401
 
         user_state = db.session.get(Userstate, user.userstate_id)
         if not user_state or user_state.state.strip().lower() != "ativo":
-            return jsonify({"error": "Email ou palavra-passe inválidos."}), 401
+            return jsonify({"error": "Credenciais inválidas."}), 401
 
         roles = [
             row[0]
@@ -47,7 +47,7 @@ def login():
             )
         ]
         if not roles:
-            return jsonify({"error": "Email ou palavra-passe inválidos."}), 401
+            return jsonify({"error": "Credenciais inválidas."}), 401
 
         access_token = create_access_token(user.id, roles)
     except RuntimeError:
