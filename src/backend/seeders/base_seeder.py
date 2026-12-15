@@ -14,7 +14,7 @@ from models import (
 
 
 def seed_base_data():
-    roles = ["Administrator", "Content Manager", "Registado"]
+    roles = ["Administrator", "Manager", "Registado"]
 
     for role_name in roles:
         if not Role.query.filter_by(name=role_name).first():
