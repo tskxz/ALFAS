@@ -382,7 +382,7 @@ export default function Register() {
           </form>
 
           <p className="registration-login">
-            Já tens conta? <Link to="/entrar">Entrar</Link>
+            Já tens conta? <Link to="/login">Entrar</Link>
           </p>
         </div>
 
