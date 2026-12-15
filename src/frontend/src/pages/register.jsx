@@ -94,7 +94,7 @@ function RegistrationSuccess({ message }) {
         <h1 id="success-title">Registo recebido</h1>
         <p>{message}</p>
         <p className="muted">Pode fechar esta página.</p>
-        <Link className="registration-success-link" to="/entrar">
+        <Link className="registration-success-link" to="/login">
           Ir para iniciar sessão
         </Link>
       </section>
