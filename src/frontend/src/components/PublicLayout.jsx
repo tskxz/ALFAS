@@ -7,6 +7,7 @@ const navigation = [
 ];
 
 export function PublicHeader() {
+  const isLoggedIn = Boolean(sessionStorage.getItem("access_token"));
   return (
     <header className="site-header">
       <div className="site-header-inner">
@@ -31,8 +32,14 @@ export function PublicHeader() {
         </nav>
 
         <div className="site-header-actions">
-          <Link className="site-login-link" to="/login">Entrar</Link>
-          <Link className="site-register-link" to="/registar">Criar conta</Link>
+          {isLoggedIn ? (
+            <Link className="site-login-link" to="/perfil">O meu perfil</Link>
+          ) : (
+            <>
+              <Link className="site-login-link" to="/login">Entrar</Link>
+              <Link className="site-register-link" to="/registar">Criar conta</Link>
+            </>
+          )}
         </div>
       </div>
     </header>

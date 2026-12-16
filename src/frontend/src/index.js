@@ -9,6 +9,7 @@ import Agenda from "./pages/agenda.jsx";
 import NotFound from "./pages/404.jsx";
 import Registar from "./pages/register.jsx";
 import Login from "./pages/login.jsx";
+import Profile from "./pages/profile.jsx";
 
 import "./index.css";
 
@@ -42,7 +43,12 @@ const router = createBrowserRouter([
     path: "/login",
     element: <Login />,
     errorElement: <NotFound />,
-  }
+  },
+  {
+    path: "/perfil",
+    element: <Profile />,
+    errorElement: <NotFound />,
+  },
 ]);
 
 ReactDOM.createRoot(document.getElementById("root")).render(
