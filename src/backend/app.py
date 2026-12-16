@@ -11,8 +11,8 @@ from api.metrics import metrics_bp
 from api.public.activities import activities_bp
 from api.public.health_areas import health_areas_bp
 from api.public.news import news_bp
-from api.schoolyears import schoolyears_bp
-from api.genders import genders_bp
+from api.schoolyears.get_schoolyears import schoolyears_bp
+from api.genders.get_genders import genders_bp
 from api.users.profile import users_bp
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
