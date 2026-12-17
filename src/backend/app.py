@@ -14,6 +14,7 @@ from api.public.news import news_bp
 from api.schoolyears.get_schoolyears import schoolyears_bp
 from api.genders.get_genders import genders_bp
 from api.users.profile import users_bp
+import api.users.completed_resources  # noqa: F401  regista a rota no users_bp
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 
