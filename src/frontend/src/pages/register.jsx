@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
+import { apiFetch } from "../services/api";
 import "../styles/css/registration.css";
 
 const SCHOOL_YEARS = Array.from({ length: 12 }, (_, index) => `${index + 1}.º ano`);
@@ -313,7 +314,7 @@ export default function Register() {
     setSubmitting(true);
 
     try {
-      const response = await fetch("/api/auth/register", {
+      const response = await apiFetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

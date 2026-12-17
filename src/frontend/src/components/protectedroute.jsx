@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
+import { apiFetch, getAccessToken } from "../services/api";
 
 export default function ProtectedRoute({ children }) {
   const location = useLocation();
@@ -9,23 +10,18 @@ export default function ProtectedRoute({ children }) {
     let cancelled = false;
 
     async function verifySession() {
-      const token = sessionStorage.getItem("access_token");
-
-      if (!token) {
+      if (!getAccessToken()) {
         setStatus("unauthenticated");
         return;
       }
 
       try {
-        const response = await fetch("/api/auth/me", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const response = await apiFetch("/api/auth/me");
 
         if (cancelled) return;
 
         if (response.status === 401) {
-          sessionStorage.removeItem("access_token");
-          setStatus("unauthenticated");
+          return;
         } else if (!response.ok) {
           setStatus("error");
         } else {

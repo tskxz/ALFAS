@@ -1,14 +1,31 @@
 import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
+import { apiFetch } from "../services/api";
 import "../styles/css/login.css";
+
+function getInternalDestination(path) {
+  if (typeof path !== "string") return null;
+
+  try {
+    const destination = new URL(path, window.location.origin);
+    if (destination.origin !== window.location.origin) return null;
+    return `${destination.pathname}${destination.search}${destination.hash}`;
+  } catch {
+    return null;
+  }
+}
 
 export default function Login() {
   const location = useLocation();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [feedback, setFeedback] = useState("");
+  const [feedback, setFeedback] = useState(
+    new URLSearchParams(location.search).get("sessionExpired") === "1"
+      ? "A sessão expirou. Inicie sessão novamente."
+      : "",
+  );
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(event) {
@@ -17,7 +34,7 @@ export default function Login() {
     setSubmitting(true);
 
     try {
-      const response = await fetch("/api/auth/login", {
+      const response = await apiFetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.trim(), password }),
@@ -33,10 +50,17 @@ export default function Login() {
       }
 
       sessionStorage.setItem("access_token", data.access_token);
+      localStorage.removeItem("access_token");
       const from = location.state?.from;
-      const destination = typeof from === "string" ? from : from?.pathname ? `${from.pathname}${from.search ?? ""}${from.hash ?? ""}` : "/";
+      const returnTo = new URLSearchParams(location.search).get("returnTo");
+      const requestedDestination = typeof from === "string"
+        ? from
+        : from?.pathname
+          ? `${from.pathname}${from.search ?? ""}${from.hash ?? ""}`
+          : returnTo;
+      const destination = getInternalDestination(requestedDestination) || "/";
 
-navigate(destination, { replace: true });
+      navigate(destination, { replace: true });
     } catch (error) {
       setFeedback(
         error.message || "Não foi possível ligar ao servidor. Tente novamente.",

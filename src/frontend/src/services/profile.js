@@ -1,19 +1,16 @@
-import { readJson } from "./api";
+import { apiFetch, readJson } from "./api";
 
-export async function getUserProfile(token) {
-  const response = await fetch("/api/users/profile", {
-    headers: { Authorization: `Bearer ${token}` },
-  });
+export async function getUserProfile() {
+  const response = await apiFetch("/api/users/profile");
   const data = await readJson(response);
   return data.profile;
 }
 
-export async function updateUserProfile(token, updates) {
-  const response = await fetch("/api/users/profile", {
+export async function updateUserProfile(updates) {
+  const response = await apiFetch("/api/users/profile", {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify(updates),
   });

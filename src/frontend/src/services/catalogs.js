@@ -1,9 +1,9 @@
-import { readJson } from "./api";
+import { apiFetch, readJson } from "./api";
 
 export async function getSchoolyears() {
-  return readJson(await fetch("/api/schoolyears"));
+  return readJson(await apiFetch("/api/schoolyears"));
 }
 
 export async function getGenders() {
-  return readJson(await fetch("/api/genders"));
+  return readJson(await apiFetch("/api/genders"));
 }
