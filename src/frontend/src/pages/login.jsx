@@ -1,8 +1,10 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+
 import "../styles/css/login.css";
 
 export default function Login() {
+  const location = useLocation();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,7 +33,10 @@ export default function Login() {
       }
 
       sessionStorage.setItem("access_token", data.access_token);
-      navigate("/", { replace: true });
+      const from = location.state?.from;
+      const destination = typeof from === "string" ? from : from?.pathname ? `${from.pathname}${from.search ?? ""}${from.hash ?? ""}` : "/";
+
+navigate(destination, { replace: true });
     } catch (error) {
       setFeedback(
         error.message || "Não foi possível ligar ao servidor. Tente novamente.",
