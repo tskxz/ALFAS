@@ -6,6 +6,8 @@ from seeders.users_seeder import seed_users
 from seeders.resources_seeder import seed_resources
 from seeders.quizzes_seeder import seed_quizzes_and_questions
 from seeders.progress_seeder import seed_progress
+from seeders.activities_seeder import seed_activities
+from seeders.news_seeder import seed_news
 
 
 def run_seed():
@@ -18,6 +20,8 @@ def run_seed():
             seed_resources()
             seed_quizzes_and_questions()
             seed_progress()
+            seed_activities()
+            seed_news()
 
             db.session.commit()
         except Exception:
