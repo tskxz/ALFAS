@@ -6,7 +6,7 @@ from models import Activity, Healtharea, Resourcestate
 def seed_activities():
     published_state = Resourcestate.query.filter_by(state="Publicado").first()
     if not published_state:
-        return
+        raise RuntimeError("Seed base não criou o estado 'Publicado'.")
 
     now = datetime.now().replace(minute=0, second=0, microsecond=0)
 
