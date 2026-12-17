@@ -21,7 +21,7 @@ def seed_users():
             "gender": "Outro",
             "schoolyear": "Licenciatura",
             "birth_date": date(1990, 8, 15),
-            "role": "Content Manager",
+            "role": "Manager",
             "password": "Gestor123!",
         },
         {

@@ -11,9 +11,12 @@ from api.metrics import metrics_bp
 from api.public.activities import activities_bp
 from api.public.health_areas import health_areas_bp
 from api.public.news import news_bp
-from api.schoolyears import schoolyears_bp
+from api.schoolyears.get_schoolyears import schoolyears_bp
+from api.genders.get_genders import genders_bp
 from api.users.profile import users_bp
 import api.users.completed_resources  # noqa: F401  regista a rota no users_bp
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 
 # Carrega os modelos para o Flask-Migrate reconhecer as tabelas.
 from models import (
@@ -48,6 +51,7 @@ app = Flask(__name__)
 app.config["JWT_SECRET_KEY"] = os.environ.get("JWT_SECRET_KEY")
 CORS(app)
 app.register_blueprint(schoolyears_bp, url_prefix="/api")
+app.register_blueprint(genders_bp, url_prefix="/api")
 app.register_blueprint(register_bp, url_prefix="/api")
 app.register_blueprint(auth_bp, url_prefix="/api/auth")
 app.register_blueprint(health_areas_bp, url_prefix="/api/public")
@@ -55,6 +59,19 @@ app.register_blueprint(news_bp, url_prefix="/api/public")
 app.register_blueprint(activities_bp, url_prefix="/api/public")
 app.register_blueprint(metrics_bp, url_prefix="/api/metrics")
 app.register_blueprint(users_bp, url_prefix="/api/users")
+
+limiter = Limiter(
+    get_remote_address,
+    app=app,
+    storage_uri="memory://",
+)
+limiter.limit("5 per minute")(auth_bp)
+limiter.limit("5 per minute")(register_bp)
+
+
+@app.errorhandler(429)
+def ratelimit_handler(e):
+    return jsonify({"error": "Demasiadas tentativas. Tente novamente dentro de 1 minuto."}), 429
 
 
 @app.get("/api/hello")

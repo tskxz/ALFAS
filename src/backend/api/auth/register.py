@@ -110,7 +110,7 @@ def register():
 
     try:
         if User.query.filter(db.func.lower(User.email) == email).first():
-            return jsonify({"error": "Este email já está registado."}), 409
+            return jsonify({"message": "Pedido de registo recebido."}), 201
 
         schoolyear = Schoolyear.query.filter(
             db.func.lower(Schoolyear.schoolyear) == schoolyear_value.lower()
@@ -167,7 +167,7 @@ def register():
         db.session.rollback()
         try:
             if User.query.filter(db.func.lower(User.email) == email).first():
-                return jsonify({"error": "Este email já está registado."}), 409
+                return jsonify({"message": "Pedido de registo recebido."}), 201
         except Exception:
             current_app.logger.exception("Erro ao verificar conflito de email no registo.")
         current_app.logger.exception("Erro de integridade ao criar a conta de utilizador.")

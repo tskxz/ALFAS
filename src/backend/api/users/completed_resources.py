@@ -6,7 +6,7 @@ from api.users.profile import users_bp
 from db import db
 from models import Resource, ResourceUser, User
 
-PRIVILEGED_ROLES = {"Admin", "Manager"}
+PRIVILEGED_ROLES = {"Administrator", "Admin", "Manager"}
 
 
 @users_bp.get("/<int:user_id>/completed-resources")
