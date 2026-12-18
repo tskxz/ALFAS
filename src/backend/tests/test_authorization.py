@@ -10,6 +10,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from api.auth import role_required, token_required
 from api.auth.tokens import create_access_token
+from db import db
+from models import RevokedToken
 
 
 class AuthorizationDecoratorsTests(unittest.TestCase):
@@ -19,8 +21,12 @@ class AuthorizationDecoratorsTests(unittest.TestCase):
         self.app = Flask(__name__)
         self.app.config.update(
             TESTING=True,
+            SQLALCHEMY_DATABASE_URI="sqlite://",
             JWT_SECRET_KEY=self.JWT_SECRET,
         )
+        db.init_app(self.app)
+        with self.app.app_context():
+            db.metadata.create_all(bind=db.engine, tables=[RevokedToken.__table__])
 
         @self.app.get("/protected")
         @token_required
@@ -45,6 +51,12 @@ class AuthorizationDecoratorsTests(unittest.TestCase):
             return jsonify({"ok": True, "role": g.authenticated_role}), 200
 
         self.client = self.app.test_client()
+
+    def tearDown(self):
+        with self.app.app_context():
+            db.session.remove()
+            db.metadata.drop_all(bind=db.engine, tables=[RevokedToken.__table__])
+            db.engine.dispose()
 
     def _make_token(self, user_id=1, roles=("Registado",), secret=None, exp_delta=3600):
         with self.app.app_context():
