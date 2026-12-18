@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { getAccessToken } from "../services/api";
 import { getGenders, getSchoolyears } from "../services/catalogs";
 import { getUserProfile, updateUserProfile } from "../services/profile";
 
@@ -29,7 +30,7 @@ export function useProfile() {
   const [catalogsLoading, setCatalogsLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState(null);
-  const token = sessionStorage.getItem("access_token");
+  const token = getAccessToken();
 
   useEffect(() => {
     if (!token) {
@@ -42,7 +43,7 @@ export function useProfile() {
     async function loadProfile() {
       setLoading(true);
       try {
-        const loadedProfile = await getUserProfile(token);
+        const loadedProfile = await getUserProfile();
         if (!active) return;
 
         setProfile(loadedProfile);
@@ -73,12 +74,7 @@ export function useProfile() {
         }
       } catch (error) {
         if (!active) return;
-        if (error.status === 401 || /token|autentica|autoriz/i.test(error.message)) {
-          sessionStorage.removeItem("access_token");
-          navigate("/login", { replace: true, state: { from: "/perfil" } });
-        } else {
-          setFeedback({ type: "error", text: error.message });
-        }
+        setFeedback({ type: "error", text: error.message });
       } finally {
         if (active) setLoading(false);
       }
@@ -111,7 +107,7 @@ export function useProfile() {
 
     setSaving(true);
     try {
-      const updatedProfile = await updateUserProfile(token, {
+      const updatedProfile = await updateUserProfile({
         name,
         gender_id: Number(form.gender_id),
         schoolyear_id: Number(form.schoolyear_id),
@@ -120,15 +116,6 @@ export function useProfile() {
       setForm(getProfileForm(updatedProfile));
       setFeedback({ type: "success", text: "Os teus dados foram atualizados com sucesso." });
     } catch (error) {
-      if (error.status === 401) {
-        sessionStorage.removeItem("access_token");
-        navigate("/login", {
-          replace: true,
-          state: { from: "/perfil" },
-        });
-        return;
-      }
-
       setFeedback({ type: "error", text: error.message });
     } finally {
       setSaving(false);

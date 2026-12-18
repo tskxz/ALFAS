@@ -11,6 +11,9 @@ import Registar from "./pages/register.jsx";
 import Login from "./pages/login.jsx";
 import Profile from "./pages/profile.jsx";
 
+import ProtectedRoute from "./components/protectedroute.jsx";
+
+
 import "./index.css";
 
 const router = createBrowserRouter([
@@ -46,7 +49,11 @@ const router = createBrowserRouter([
   },
   {
     path: "/perfil",
-    element: <Profile />,
+    element: (
+      <ProtectedRoute>
+        <Profile />
+      </ProtectedRoute>
+    ),
     errorElement: <NotFound />,
   },
 ]);

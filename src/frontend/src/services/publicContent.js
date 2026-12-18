@@ -3,6 +3,7 @@ import {
   demoHealthAreas,
   demoNews,
 } from "../data/publicContent";
+import { apiFetch } from "./api";
 
 const PUBLIC_ENDPOINTS = {
   healthAreas: "/api/public/health-areas",
@@ -24,7 +25,7 @@ export async function getPublicContent(collection) {
   }
 
   try {
-    const response = await fetch(endpoint);
+    const response = await apiFetch(endpoint);
     if (!response.ok) {
       throw new Error(`A API respondeu com o estado ${response.status}.`);
     }
