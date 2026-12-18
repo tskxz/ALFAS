@@ -1,3 +1,4 @@
+import hashlib
 from datetime import datetime, timedelta, timezone
 
 import jwt
@@ -35,3 +36,7 @@ def decode_access_token(token):
         algorithms=["HS256"],
         options={"require": ["sub", "user_id", "role", "roles", "iat", "exp"]},
     )
+
+
+def fingerprint_access_token(token):
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()

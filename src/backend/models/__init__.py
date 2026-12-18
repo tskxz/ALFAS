@@ -21,6 +21,7 @@ from .news import News
 from .activity import Activity
 from .content import Content
 from .contenttype import Contenttype
+from .revoked_token import RevokedToken
 
 __all__ = [
     "User",
@@ -46,5 +47,6 @@ __all__ = [
     "Activity",
     "Content",
     "Contenttype",
+    "RevokedToken",
 ]
 

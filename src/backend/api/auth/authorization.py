@@ -2,8 +2,11 @@ from functools import wraps
 
 import jwt
 from flask import current_app, g, jsonify, request
+from sqlalchemy.exc import SQLAlchemyError
 
-from api.auth.tokens import decode_access_token
+from api.auth.tokens import decode_access_token, fingerprint_access_token
+from db import db
+from models import RevokedToken
 
 
 def _normalize_roles(roles):
@@ -38,28 +41,42 @@ def _authenticate_request():
 
     try:
         claims = decode_access_token(token)
-        user_id = claims.get("user_id")
-        roles = claims.get("roles")
-        if (
-            not isinstance(user_id, int)
-            or isinstance(user_id, bool)
-            or user_id <= 0
-            or claims.get("sub") != str(user_id)
-            or not isinstance(roles, list)
-            or not roles
-            or any(not isinstance(role, str) or not role.strip() for role in roles)
-            or claims.get("role") not in roles
-        ):
-            raise jwt.InvalidTokenError("Invalid authentication claims.")
     except jwt.InvalidTokenError:
         return jsonify({"error": "Token inválido ou expirado."}), 401
     except RuntimeError:
         current_app.logger.exception("A chave JWT não está configurada corretamente.")
         return jsonify({"error": "A autenticação não está configurada."}), 500
 
+    user_id = claims.get("user_id")
+    roles = claims.get("roles")
+    if (
+        not isinstance(user_id, int)
+        or isinstance(user_id, bool)
+        or user_id <= 0
+        or claims.get("sub") != str(user_id)
+        or not isinstance(roles, list)
+        or not roles
+        or any(not isinstance(role, str) or not role.strip() for role in roles)
+        or claims.get("role") not in roles
+        or not isinstance(claims.get("exp"), (int, float))
+        or isinstance(claims.get("exp"), bool)
+    ):
+        return jsonify({"error": "Token inválido ou expirado."}), 401
+
+    token_hash = fingerprint_access_token(token)
+    try:
+        if db.session.get(RevokedToken, token_hash):
+            return jsonify({"error": "Token inválido ou expirado."}), 401
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception("Erro ao validar o estado do token.")
+        return jsonify({"error": "Não foi possível validar a autenticação."}), 500
+
     g.authenticated_user_id = user_id
     g.authenticated_role = claims["role"]
     g.authenticated_roles = roles
+    g.authenticated_token_hash = token_hash
+    g.authenticated_token_expires_at = int(claims["exp"])
     return None
 
 
