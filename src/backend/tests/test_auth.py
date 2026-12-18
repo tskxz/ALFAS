@@ -12,7 +12,12 @@ from werkzeug.security import generate_password_hash
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from api.auth.login import auth_bp
-from api.auth.logout import logout_bp
+from api.auth.logout import (
+    TOKEN_CLEANUP_SCHEDULER_KEY,
+    cleanup_expired_revocations,
+    logout_bp,
+    start_token_cleanup_scheduler,
+)
 from api.auth.register import register_bp
 from db import db
 from models import RevokedToken, Role, RoleUser, User, Userstate
@@ -134,10 +139,10 @@ class AuthEndpointTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 401)
 
-    def test_logout_removes_expired_revocation_records(self):
+    def test_cleanup_removes_expired_revocation_records(self):
         import time
 
-        from api.auth.tokens import create_access_token, fingerprint_access_token
+        from api.auth.tokens import fingerprint_access_token
 
         expired_token = "expired-token"
         expired_record = RevokedToken(
@@ -148,16 +153,48 @@ class AuthEndpointTests(unittest.TestCase):
         with self.app.app_context():
             db.session.add(expired_record)
             db.session.commit()
-            token = create_access_token(42, ["Registado"])
 
-        response = self.client.post(
-            "/api/auth/logout",
-            headers={"Authorization": f"Bearer {token}"},
-        )
+        deleted = cleanup_expired_revocations(self.app)
 
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(deleted, 1)
         with self.app.app_context():
             self.assertIsNone(db.session.get(RevokedToken, expired_token_hash))
+
+    def test_cleanup_scheduler_runs_periodically(self):
+        import time
+
+        from api.auth.tokens import fingerprint_access_token
+
+        expired_token_hash = fingerprint_access_token("scheduler-expired-token")
+        with self.app.app_context():
+            db.session.add(
+                RevokedToken(
+                    token_hash=expired_token_hash,
+                    expires_at=int(time.time()) - 1,
+                )
+            )
+            db.session.commit()
+
+        scheduler = start_token_cleanup_scheduler(self.app, interval_seconds=0.05)
+        try:
+            self.assertIs(
+                self.app.extensions[TOKEN_CLEANUP_SCHEDULER_KEY],
+                scheduler,
+            )
+            job = scheduler.get_job("cleanup_expired_revocations")
+            self.assertEqual(job.trigger.interval.total_seconds(), 0.05)
+
+            deadline = time.monotonic() + 3
+            while time.monotonic() < deadline:
+                with self.app.app_context():
+                    token = db.session.get(RevokedToken, expired_token_hash)
+                if token is None:
+                    break
+                time.sleep(0.025)
+
+            self.assertIsNone(token)
+        finally:
+            scheduler.shutdown(wait=False)
 
     def test_invalid_request_returns_400(self):
         response = self.client.post("/api/auth/login", json={"email": "user@example.pt"})

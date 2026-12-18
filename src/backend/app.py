@@ -7,7 +7,7 @@ import mysql.connector
 from db import db
 from api.auth.register import register_bp
 from api.auth.login import auth_bp
-from api.auth.logout import logout_bp
+from api.auth.logout import logout_bp, start_token_cleanup_scheduler
 from api.metrics import metrics_bp
 from api.public.activities import activities_bp
 from api.public.health_areas import health_areas_bp
@@ -122,6 +122,7 @@ app.config["SQLALCHEMY_DATABASE_URI"] = (
 db.init_app(app)
 
 migrate = Migrate(app, db)
+start_token_cleanup_scheduler(app)
 
 
 if __name__ == "__main__":
