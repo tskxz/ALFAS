@@ -47,7 +47,7 @@ export default function ProtectedRoute({ children }) {
   }
 
   if (status === "error") {
-    return <p role="alert">Não foi possível verificar a sessão. Tente novamente.</p>;
+    return <p role="alert">Não foi possível verificar a sessão. Tenta novamente.</p>;
   }
 
   return children;

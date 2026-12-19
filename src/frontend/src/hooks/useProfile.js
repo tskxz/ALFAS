@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getAccessToken } from "../services/api";
+
 import { getGenders, getSchoolyears } from "../services/catalogs";
 import { getUserProfile, updateUserProfile } from "../services/profile";
 
@@ -101,7 +102,7 @@ export function useProfile() {
       return;
     }
     if (!form.gender_id || !form.schoolyear_id) {
-      setFeedback({ type: "error", text: "Selecione o género e o ano de escolaridade." });
+      setFeedback({ type: "error", text: "Seleciona o género e o ano de escolaridade." });
       return;
     }
 

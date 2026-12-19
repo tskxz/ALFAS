@@ -29,7 +29,7 @@ export async function readJson(response) {
 
   if (!response.ok) {
     const error = new Error(
-      data.error || "Ocorreu um erro. Tente novamente.",
+      data.error || "Ocorreu um erro. Tenta novamente.",
     );
     error.status = response.status;
     throw error;

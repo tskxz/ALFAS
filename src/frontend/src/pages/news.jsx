@@ -1,17 +1,8 @@
 import { Link, useSearchParams } from "react-router-dom";
-import { DataNotice, PageIntro, PublicLayout } from "../components/PublicLayout";
+import { DataNotice, PageIntro, PublicLayout } from "../layouts/PublicLayout";
+import { EmptyMessage, LoadingMessage, PageHero, SectionHeading } from "../components/PublicComponents";
+import { FeaturedArticle, formatNewsDate, NewsCard } from "../components/PublicCards";
 import usePublicContent from "../hooks/usePublicContent";
-
-function formatDate(value) {
-  if (!value) return "Data por anunciar";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Data por anunciar";
-  return new Intl.DateTimeFormat("pt-PT", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(date);
-}
 
 export default function News() {
   const { items: news, loading, notice } = usePublicContent("news");
@@ -26,13 +17,16 @@ export default function News() {
   return (
     <PublicLayout>
       <main id="main-content" className="content-page">
-        <section className="page-hero news-hero">
-          <div className="page-hero-inner">
+        <PageHero
+          variant="news-hero"
+          intro={
             <PageIntro
               eyebrow="Ideias que fazem bem"
-              title={<>Informação para<br /><em>te manter a par.</em></>}
-              description="Notícias, explicações e boas conversas sobre saúde — escolhidas para te ajudar a perceber o que importa."
+              title={<>Informação para<br /><em>te manter a par</em></>}
+              description="Notícias, explicações e boas conversas sobre saúde escolhidas para te ajudar a perceber o que importa."
             />
+          }
+          art={
             <div className="news-hero-art" aria-hidden="true">
               <span className="news-art-sun" />
               <span className="news-art-card card-back" />
@@ -43,75 +37,41 @@ export default function News() {
               </span>
               <span className="news-art-spark">✳</span>
             </div>
-          </div>
-        </section>
+          }
+        />
 
         <section className="section-wrap news-section" aria-labelledby="news-heading">
           <DataNotice notice={notice} />
-          <div className="section-heading">
-            <div>
-              <span className="eyebrow">Do nosso espaço editorial</span>
-              <h2 id="news-heading">Lê, descobre, partilha</h2>
-            </div>
-            <span className="article-count">{visibleNews.length} artigos</span>
-          </div>
+          <SectionHeading
+            eyebrow="Do nosso espaço editorial"
+            title="Lê, descobre, partilha"
+            id="news-heading"
+            aside={<span className="article-count">{visibleNews.length} artigos</span>}
+          />
 
           {loading ? (
-            <p className="loading-message" role="status">A carregar notícias…</p>
+            <LoadingMessage>A carregar notícias…</LoadingMessage>
           ) : !visibleNews.length ? (
-            <p className="empty-message">
+            <EmptyMessage>
               {areaId
                 ? "Ainda não há notícias publicadas nesta área de saúde."
                 : "Ainda não há notícias para mostrar."}
-            </p>
+            </EmptyMessage>
           ) : (
             <>
               {featured && (
-                <article className={`featured-article tone-${featured.accent || "lilac"}`}>
-                  <div className="featured-illustration" aria-hidden="true">
-                    <span className="featured-shape shape-large" />
-                    <span className="featured-shape shape-small" />
-                    <span className="featured-symbol">✳</span>
-                    <span className="featured-label">EM DESTAQUE</span>
-                  </div>
-                  <div className="featured-copy">
-                    <div className="article-meta">
-                      <span className="topic-tag">{featured.healtharea_title || "Saúde"}</span>
-                      <span>{featured.read_time || "Artigo"}</span>
-                    </div>
-                    <h3>{featured.title}</h3>
-                    <p>{featured.description}</p>
-                    <div className="article-byline">
-                      <span>{featured.author || "Equipa ALFAS"}</span>
-                      <span>{formatDate(featured.news_date)}</span>
-                    </div>
-                    <a className="text-link" href="#todos-os-artigos">
-                      Continuar a explorar <span aria-hidden="true">→</span>
-                    </a>
-                  </div>
-                </article>
+                <FeaturedArticle article={featured} formatDate={formatNewsDate} />
               )}
 
               {articles.length > 0 && (
                 <div className="news-list" id="todos-os-artigos">
                   {articles.map((article, index) => (
-                    <article
-                      className={`news-card tone-${article.accent || ["lime", "blue", "peach"][index % 3]}`}
+                    <NewsCard
+                      article={article}
+                      index={index}
+                      toneFallback={["lime", "blue", "peach"]}
                       key={article.id || article.title}
-                    >
-                      <div className="news-card-art" aria-hidden="true">
-                        <span>{["✳", "☾", "↗"][index % 3]}</span>
-                      </div>
-                      <div className="news-card-copy">
-                        <div className="article-meta">
-                          <span className="topic-tag">{article.healtharea_title || "Saúde"}</span>
-                          <span>{formatDate(article.news_date)}</span>
-                        </div>
-                        <h3>{article.title}</h3>
-                        <p>{article.description}</p>
-                        <span className="news-author">{article.author || "Equipa ALFAS"}</span>
-                      </div>
-                    </article>
+                    />
                   ))}
                 </div>
               )}

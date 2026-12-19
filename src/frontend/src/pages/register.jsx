@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { apiFetch } from "../services/api";
-import "../styles/css/registration.css";
+import "../styles/css/pages/registration.css";
 
 const SCHOOL_YEARS = Array.from({ length: 12 }, (_, index) => `${index + 1}.º ano`);
 const COURSE_TYPES = ["Licenciatura", "Mestrado", "CTeSP"];
@@ -53,18 +53,18 @@ function validateForm(form, isMinor) {
     isMinor &&
     (!form.guardian_name.trim() || !form.guardian_email || !form.parental_consent)
   ) {
-    return "Preencha os dados do encarregado de educação e confirme a autorização.";
+    return "Preenche os dados do encarregado de educação e confirma a autorização.";
   }
 
   if (!form.schoolyear) {
-    return "Selecione o ano de escolaridade ou o tipo de curso.";
+    return "Seleciona o ano de escolaridade ou o tipo de curso.";
   }
 
   if (
     form.schoolyear === "Ensino superior" &&
     (!form.course_type || !form.course_name.trim())
   ) {
-    return "Selecione o tipo de curso e indique o nome do curso.";
+    return "Seleciona o tipo de curso e indica o nome do curso.";
   }
 
   return null;
@@ -79,8 +79,8 @@ function RegistrationHeader() {
     <header className="form-header">
       <BrandMark />
       <span className="eyebrow">ALFAS · LITERACIA EM SAÚDE</span>
-      <h1 id="register-title">Crie a sua conta</h1>
-      <p>Junte-se à comunidade e comece a aprender.</p>
+      <h1 id="register-title">Cria a tua conta</h1>
+      <p>Junta-te à comunidade e começa a aprender.</p>
     </header>
   );
 }
@@ -94,9 +94,9 @@ function RegistrationSuccess({ message }) {
         <div className="success-icon" aria-hidden="true">✓</div>
         <h1 id="success-title">Registo recebido</h1>
         <p>{message}</p>
-        <p className="muted">Pode fechar esta página.</p>
+        <p className="muted">Podes fechar esta página.</p>
         <Link className="registration-success-link" to="/login">
-          Ir para iniciar sessão
+          Iniciar sessão
         </Link>
       </section>
     </main>
@@ -117,7 +117,7 @@ function ProfileFields({ form, onChange }) {
           onChange={onChange}
           required
           minLength={2}
-          placeholder="O seu nome"
+          placeholder="O teu nome"
         />
       </label>
 
@@ -221,7 +221,7 @@ function ProfileFields({ form, onChange }) {
           value={form.confirmPassword}
           onChange={onChange}
           required
-          placeholder="Repita a palavra-passe"
+          placeholder="Repete a palavra-passe"
         />
       </label>
     </div>
@@ -235,7 +235,7 @@ function GuardianFields({ form, onChange }) {
         <span className="panel-icon" aria-hidden="true">i</span>
         <div>
           <h2 id="guardian-title">Autorização do encarregado de educação</h2>
-          <p>Como tem menos de 18 anos, precisamos da autorização do seu encarregado de educação.</p>
+          <p>Como tens menos de 18 anos, precisamos da autorização do teu encarregado de educação.</p>
         </div>
       </div>
 
@@ -333,7 +333,7 @@ export default function Register() {
 
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(data.error || "Não foi possível concluir o registo. Tente novamente.");
+        throw new Error(data.error || "Não foi possível concluir o registo. Tenta novamente.");
       }
 
       setSubmitted(true);
@@ -341,7 +341,7 @@ export default function Register() {
     } catch (error) {
       setFeedback({
         type: "error",
-        text: error.message || "Não foi possível ligar ao servidor. Tente novamente.",
+        text: error.message || "Não foi possível ligar ao servidor. Tenta novamente.",
       });
     } finally {
       setSubmitting(false);
@@ -359,10 +359,7 @@ export default function Register() {
           <RegistrationHeader />
 
           <form onSubmit={handleSubmit} noValidate>
-            <ProfileFields
-              form={form}
-              onChange={handleChange}
-            />
+            <ProfileFields form={form} onChange={handleChange} />
 
             {isMinor && <GuardianFields form={form} onChange={handleChange} />}
 
