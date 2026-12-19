@@ -8,6 +8,10 @@ from db import db
 from api.auth.register import register_bp
 from api.auth.login import auth_bp
 from api.auth.logout import logout_bp, start_token_cleanup_scheduler
+from api.auth.parental_consent import (
+    parental_consent_bp,
+    start_consent_cleanup_scheduler,
+)
 from api.metrics import metrics_bp
 from api.public.activities import activities_bp
 from api.public.health_areas import health_areas_bp
@@ -45,6 +49,7 @@ from models import (
     Schoolyear,
     User,
     Userstate,
+    ParentalConsentRequest,
 )
 
 load_dotenv()
@@ -57,6 +62,7 @@ app.register_blueprint(genders_bp, url_prefix="/api")
 app.register_blueprint(register_bp, url_prefix="/api")
 app.register_blueprint(auth_bp, url_prefix="/api/auth")
 app.register_blueprint(logout_bp, url_prefix="/api/auth")
+app.register_blueprint(parental_consent_bp, url_prefix="/api")
 app.register_blueprint(health_areas_bp, url_prefix="/api/public")
 app.register_blueprint(news_bp, url_prefix="/api/public")
 app.register_blueprint(activities_bp, url_prefix="/api/public")
@@ -123,6 +129,7 @@ db.init_app(app)
 
 migrate = Migrate(app, db)
 start_token_cleanup_scheduler(app)
+start_consent_cleanup_scheduler(app)
 
 
 if __name__ == "__main__":
