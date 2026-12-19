@@ -28,11 +28,16 @@ def register():
         return jsonify({"error": "O pedido tem de conter um objeto JSON válido."}), 400
 
     required_fields = ("name", "email", "birth_date", "schoolyear", "gender", "password")
-    if any(
-        not isinstance(data.get(field), str) or not data[field].strip()
+    missing_fields = [
+        field
         for field in required_fields
-    ):
-        return jsonify({"error": "Preencha todos os campos obrigatórios."}), 400
+        if not isinstance(data.get(field), str) or not data[field].strip()
+    ]
+    if missing_fields:
+        return jsonify({
+            "error": "Preencha todos os campos obrigatórios.",
+            "fields": missing_fields,
+        }), 400
 
     name = str(data["name"]).strip()
     email = str(data["email"]).strip().lower()
