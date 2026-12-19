@@ -14,7 +14,9 @@ import Profile from "./pages/profile.jsx";
 import ProtectedRoute from "./components/protectedroute.jsx";
 
 
-import "./index.css";
+import "./styles/css/pages/public.css";
+import "./styles/css/components/navbar.css";
+import "./styles/css/components/footer.css";
 
 const router = createBrowserRouter([
   {

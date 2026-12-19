@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { apiFetch } from "../services/api";
-import "../styles/css/login.css";
+import "../styles/css/pages/login.css";
 
 function getInternalDestination(path) {
   if (typeof path !== "string") return null;
@@ -23,7 +23,7 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [feedback, setFeedback] = useState(
     new URLSearchParams(location.search).get("sessionExpired") === "1"
-      ? "A sessão expirou. Inicie sessão novamente."
+      ? "A sessão expirou. Inicia sessão novamente."
       : "",
   );
   const [submitting, setSubmitting] = useState(false);
@@ -42,7 +42,7 @@ export default function Login() {
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        throw new Error(data.error || "Não foi possível iniciar sessão. Tente novamente.");
+        throw new Error(data.error || "Não foi possível iniciar sessão. Tenta novamente.");
       }
 
       if (!data.access_token) {
@@ -63,7 +63,7 @@ export default function Login() {
       navigate(destination, { replace: true });
     } catch (error) {
       setFeedback(
-        error.message || "Não foi possível ligar ao servidor. Tente novamente.",
+        error.message || "Não foi possível ligar ao servidor. Tenta novamente.",
       );
     } finally {
       setSubmitting(false);
@@ -106,7 +106,7 @@ export default function Login() {
                 type="password"
                 name="password"
                 autoComplete="current-password"
-                placeholder="A sua palavra-passe"
+                placeholder="A tua palavra-passe"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 required
@@ -130,7 +130,7 @@ export default function Login() {
           </p>
         </div>
 
-        <aside className="login-note" aria-label="Sobre os seus dados">
+        <aside className="login-note" aria-label="Sobre os teus dados">
           <div className="login-note-icon" aria-hidden="true">✦</div>
           <h2>Clareza em cada passo</h2>
           <p>

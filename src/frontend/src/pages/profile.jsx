@@ -1,8 +1,8 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { PublicLayout, PageIntro } from "../components/PublicLayout";
+import { PublicLayout, PageIntro } from "../layouts/PublicLayout";
 import { useProfile } from "../hooks/useProfile";
-import "../styles/css/profile.css";
+import "../styles/css/pages/profile.css";
 
 function Profile() {
   const {

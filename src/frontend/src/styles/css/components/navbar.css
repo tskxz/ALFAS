@@ -1,0 +1,238 @@
+.public-site {
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 20;
+  top: 10px;
+  left: 10px;
+  padding: 11px 16px;
+  transform: translateY(-160%);
+  border-radius: 7px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+.site-header {
+  position: relative;
+  z-index: 5;
+  background: #fff;
+  border-bottom: 1px solid rgba(23, 61, 84, 0.07);
+}
+
+.site-header-inner {
+  width: min(100% - 64px, 1200px);
+  min-height: 82px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  margin: 0 auto;
+}
+
+.site-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  flex: 0 0 auto;
+  text-decoration: none;
+}
+
+.site-brand-mark {
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px 13px 13px 4px;
+  background: var(--teal);
+  color: #fff;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.site-brand-copy {
+  display: grid;
+  gap: 1px;
+}
+
+.site-brand-copy strong {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.07em;
+}
+
+.site-brand-copy small {
+  color: #7d919b;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.site-nav,
+.site-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.site-nav-link,
+.site-login-link {
+  color: #506977;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+
+.site-nav-link {
+  position: relative;
+  padding: 32px 0 30px;
+}
+
+.site-nav-link::after {
+  position: absolute;
+  right: 0;
+  bottom: 20px;
+  left: 0;
+  height: 2px;
+  transform: scaleX(0);
+  border-radius: 2px;
+  background: var(--teal);
+  content: "";
+  transition: transform 150ms ease;
+}
+
+.site-nav-link:hover,
+.site-nav-link.active,
+.site-login-link:hover {
+  color: var(--ink);
+}
+
+.site-nav-link.active::after,
+.site-nav-link:hover::after {
+  transform: scaleX(1);
+}
+
+.site-header-actions {
+  gap: 20px;
+}
+
+.site-register-link {
+  min-height: 41px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 17px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.site-register-link:hover {
+  transform: translateY(-1px);
+  background: #245772;
+}
+
+.site-logout-button {
+  min-height: 41px;
+  padding: 0 15px;
+  border: 1px solid rgba(23, 61, 84, 0.18);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.site-logout-button:hover:not(:disabled) {
+  border-color: rgba(23, 61, 84, 0.35);
+  background: rgba(23, 61, 84, 0.05);
+}
+
+.site-logout-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+@media (max-width: 900px) {
+  .site-header-inner {
+    width: min(100% - 40px, 1200px);
+    gap: 17px;
+  }
+
+  .site-nav {
+    gap: 17px;
+  }
+
+  .site-header-actions {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 680px) {
+  .site-header-inner {
+    width: calc(100% - 32px);
+    min-height: 69px;
+    flex-wrap: wrap;
+    gap: 0 14px;
+    padding: 12px 0 0;
+  }
+
+  .site-brand-mark {
+    width: 34px;
+    height: 34px;
+    font-size: 19px;
+  }
+
+  .site-brand-copy strong {
+    font-size: 19px;
+  }
+
+  .site-header-actions {
+    gap: 11px;
+    margin-left: auto;
+  }
+
+  .site-login-link {
+    font-size: 11px;
+  }
+
+  .site-register-link,
+  .site-logout-button {
+    min-height: 35px;
+    padding: 0 11px;
+    font-size: 10px;
+  }
+
+  .site-nav {
+    width: 100%;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 7px;
+  }
+
+  .site-nav-link {
+    padding: 11px 0 12px;
+    font-size: 11px;
+  }
+
+  .site-nav-link::after {
+    bottom: 4px;
+  }
+}
