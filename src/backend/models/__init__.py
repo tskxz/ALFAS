@@ -22,6 +22,7 @@ from .activity import Activity
 from .content import Content
 from .contenttype import Contenttype
 from .revoked_token import RevokedToken
+from .parental_consent_request import ParentalConsentRequest
 
 __all__ = [
     "User",
@@ -48,5 +49,6 @@ __all__ = [
     "Content",
     "Contenttype",
     "RevokedToken",
+    "ParentalConsentRequest",
 ]
 
