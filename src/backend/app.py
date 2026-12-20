@@ -56,6 +56,9 @@ load_dotenv()
 
 app = Flask(__name__)
 app.config["JWT_SECRET_KEY"] = os.environ.get("JWT_SECRET_KEY")
+app.config["CONSENT_CODE_SECRET"] = (
+    os.environ.get("CONSENT_CODE_SECRET") or app.config["JWT_SECRET_KEY"]
+)
 CORS(app)
 app.register_blueprint(schoolyears_bp, url_prefix="/api")
 app.register_blueprint(genders_bp, url_prefix="/api")
@@ -76,6 +79,7 @@ limiter = Limiter(
 )
 limiter.limit("5 per minute")(auth_bp)
 limiter.limit("5 per minute")(register_bp)
+limiter.limit("5 per minute")(parental_consent_bp)
 
 
 @app.errorhandler(429)

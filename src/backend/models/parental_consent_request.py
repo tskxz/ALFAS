@@ -1,4 +1,6 @@
 from db import db
+
+
 class ParentalConsentRequest(db.Model):
     __tablename__ = "parental_consent_requests"
 
@@ -15,7 +17,11 @@ class ParentalConsentRequest(db.Model):
     )
     guardian_name = db.Column(db.String(255), nullable=False)
     guardian_email = db.Column(db.String(255), nullable=False)
-    token_hash = db.Column(db.String(64), nullable=False, unique=True, index=True)
+    code_hash = db.Column(db.String(64), nullable=True, unique=True, index=True)
     status = db.Column(db.String(20), nullable=False, default="pendente")
     expires_at = db.Column(db.DateTime, nullable=False)
+    code_expires_at = db.Column(db.DateTime, nullable=True)
+    code_sent_at = db.Column(db.DateTime, nullable=True)
+    failed_attempts = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+    resend_count = db.Column(db.Integer, nullable=False, default=0, server_default="0")
     responded_at = db.Column(db.DateTime, nullable=True)

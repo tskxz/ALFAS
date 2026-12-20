@@ -1,7 +1,10 @@
 import hashlib
+import hmac
 import os
+import re
+import secrets
 import smtplib
-from datetime import datetime
+from datetime import datetime, timedelta
 from email.message import EmailMessage
 
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -15,6 +18,45 @@ from models import ParentalConsentRequest, User, Userstate
 parental_consent_bp = Blueprint("parental_consent", __name__)
 CONSENT_CLEANUP_SCHEDULER_KEY = "parental_consent_cleanup_scheduler"
 CONSENT_CLEANUP_INTERVAL_SECONDS = 60
+CONSENT_CODE_LENGTH = 8
+CONSENT_CODE_MAX_ATTEMPTS = 5
+
+
+def _positive_setting(name, default):
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    try:
+        parsed = int(value)
+    except ValueError as exc:
+        raise RuntimeError(f"{name} tem de ser um número inteiro positivo.") from exc
+    if parsed <= 0:
+        raise RuntimeError(f"{name} tem de ser um número inteiro positivo.")
+    return parsed
+
+
+def _code_hash(user_id, code):
+    secret = current_app.config.get("CONSENT_CODE_SECRET") or current_app.config.get(
+        "JWT_SECRET_KEY"
+    )
+    if not secret or len(str(secret)) < 32:
+        raise RuntimeError(
+            "CONSENT_CODE_SECRET tem de conter pelo menos 32 caracteres."
+        )
+    value = f"{user_id}:{code}".encode("utf-8")
+    return hmac.new(str(secret).encode("utf-8"), value, hashlib.sha256).hexdigest()
+
+
+def issue_consent_code(user_id, request_expires_at):
+    code = f"{secrets.randbelow(10 ** CONSENT_CODE_LENGTH):0{CONSENT_CODE_LENGTH}d}"
+    now = datetime.utcnow()
+    ttl_minutes = _positive_setting("CONSENT_CODE_TTL_MINUTES", 15)
+    code_hash = _code_hash(user_id, code)
+    code_expires_at = min(
+        now + timedelta(minutes=ttl_minutes),
+        request_expires_at,
+    )
+    return code, code_hash, code_expires_at
 
 
 def _smtp_send(recipient, subject, body):
@@ -47,24 +89,20 @@ def _smtp_send(recipient, subject, body):
         return False
 
 
-def send_parental_consent_email(consent_request, token):
-    base_url = os.environ.get("CONSENT_RESPONSE_BASE_URL", "http://localhost:5000").rstrip("/")
-    accept_url = f"{base_url}/api/parental-consent/{token}/accept"
-    refuse_url = f"{base_url}/api/parental-consent/{token}/refuse"
+def send_parental_consent_email(consent_request, code):
     body = (
-        f"Foi solicitado o consentimento parental para o registo de {consent_request.guardian_name}.\n\n"
-        f"Autorizar: {accept_url}\n"
-        f"Recusar: {refuse_url}\n"
+        f"Foi solicitado o consentimento parental para o registo de "
+        f"{consent_request.guardian_name}.\n\n"
+        f"Referência do pedido: {consent_request.id}\n"
+        f"Código de verificação: {code}\n"
+        f"O código é válido até {consent_request.code_expires_at.isoformat()} UTC.\n\n"
+        "Introduza o código no site para consultar o pedido e autorizar ou recusar."
     )
     return _smtp_send(
         consent_request.guardian_email,
-        "Pedido de consentimento parental - ALFAS",
+        "Código de consentimento parental - ALFAS",
         body,
     )
-
-
-def _token_hash(token):
-    return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
 def expire_pending_consent_requests(app):
@@ -124,34 +162,76 @@ def start_consent_cleanup_scheduler(app, interval_seconds=CONSENT_CLEANUP_INTERV
     return scheduler
 
 
-def _respond(token, decision):
-    expire_pending_consent_requests(current_app._get_current_object())
-    consent_request = ParentalConsentRequest.query.filter_by(
-        token_hash=_token_hash(token)
-    ).first()
-    if not consent_request:
-        return jsonify({"error": "Pedido de consentimento inválido."}), 404
-    if consent_request.status == "expirado":
-        return jsonify({"error": "O pedido de consentimento expirou."}), 410
-    if consent_request.status != "pendente":
-        return jsonify({"error": "O pedido de consentimento já foi respondido."}), 409
+def _normalize_decision(decision):
+    if not isinstance(decision, str):
+        return None
+    normalized = decision.strip().lower()
+    if normalized in ("granted", "accepted", "accept", "concedido", "aceite"):
+        return "granted"
+    if normalized in ("refused", "denied", "refuse", "recusado", "negado"):
+        return "refused"
+    return None
 
+
+@parental_consent_bp.post("/parental-consent/respond")
+def respond_consent():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Indique o código e a resposta de consentimento."}), 400
+
+    request_id = data.get("request_id")
+    code = data.get("code")
+    decision = _normalize_decision(data.get("decision"))
+    if (
+        not isinstance(request_id, int)
+        or isinstance(request_id, bool)
+        or request_id <= 0
+        or not isinstance(code, str)
+        or not re.fullmatch(r"\d{8}", code)
+        or decision is None
+    ):
+        return jsonify({
+            "error": "Indique uma referência, um código de 8 dígitos e uma decisão válida."
+        }), 400
+
+    expire_pending_consent_requests(current_app._get_current_object())
     try:
+        consent_request = db.session.get(ParentalConsentRequest, request_id)
+        if not consent_request:
+            return jsonify({"error": "Pedido ou código inválido."}), 400
+        if consent_request.status == "expirado":
+            return jsonify({"error": "O pedido de consentimento expirou."}), 410
+        if consent_request.status != "pendente":
+            return jsonify({"error": "O pedido de consentimento já foi respondido."}), 409
+        if consent_request.failed_attempts >= CONSENT_CODE_MAX_ATTEMPTS:
+            return jsonify({
+                "error": "Limite de tentativas atingido. Solicite um novo código."
+            }), 429
+        if (
+            consent_request.code_expires_at is None
+            or consent_request.code_expires_at <= datetime.utcnow()
+        ):
+            return jsonify({"error": "O código expirou. Solicite um novo código."}), 410
+        if not hmac.compare_digest(
+            _code_hash(consent_request.user_id, code),
+            consent_request.code_hash or "",
+        ):
+            consent_request.failed_attempts += 1
+            db.session.commit()
+            if consent_request.failed_attempts >= CONSENT_CODE_MAX_ATTEMPTS:
+                return jsonify({
+                    "error": "Limite de tentativas atingido. Solicite um novo código."
+                }), 429
+            return jsonify({"error": "Código inválido."}), 400
+
         user = db.session.get(User, consent_request.user_id)
         if not user:
             return jsonify({"error": "Pedido de consentimento inválido."}), 404
 
-        if decision == "granted":
-            consent_request.status = "concedido"
-            consent_request.responded_at = datetime.utcnow()
-            user.parental_consent = True
-            target_state = "ativo"
-        else:
-            consent_request.status = "recusado"
-            consent_request.responded_at = datetime.utcnow()
-            user.parental_consent = False
-            target_state = "recusado"
-
+        consent_request.status = "concedido" if decision == "granted" else "recusado"
+        consent_request.responded_at = datetime.utcnow()
+        user.parental_consent = decision == "granted"
+        target_state = "ativo" if decision == "granted" else "recusado"
         user_state = Userstate.query.filter(
             db.func.lower(Userstate.state) == target_state
         ).first()
@@ -161,6 +241,10 @@ def _respond(token, decision):
             db.session.flush()
         user.userstate_id = user_state.id
         db.session.commit()
+    except RuntimeError:
+        db.session.rollback()
+        current_app.logger.exception("A chave para os códigos de consentimento não está configurada.")
+        return jsonify({"error": "O serviço de consentimento não está configurado."}), 500
     except SQLAlchemyError:
         db.session.rollback()
         current_app.logger.exception("Erro ao guardar resposta de consentimento parental.")
@@ -169,35 +253,58 @@ def _respond(token, decision):
     return jsonify({"status": consent_request.status}), 200
 
 
-@parental_consent_bp.post("/parental-consent/<token>/respond")
-def respond_consent(token):
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict):
-        return jsonify({"error": "Indique a resposta de consentimento."}), 400
-    decision_value = data.get("decision")
-    if not isinstance(decision_value, str):
-        return jsonify({"error": "Indique a resposta de consentimento."}), 400
+@parental_consent_bp.post("/parental-consent/<int:request_id>/resend")
+def resend_consent_code(request_id):
+    expire_pending_consent_requests(current_app._get_current_object())
+    try:
+        consent_request = db.session.get(ParentalConsentRequest, request_id)
+        if not consent_request:
+            return jsonify({"error": "Pedido de consentimento inválido."}), 404
+        if consent_request.status == "expirado":
+            return jsonify({"error": "O pedido de consentimento expirou."}), 410
+        if consent_request.status != "pendente":
+            return jsonify({"error": "O pedido já foi respondido."}), 409
 
-    normalized = decision_value.strip().lower()
-    if normalized in ("granted", "accepted", "accept", "concedido", "aceite", "true"):
-        decision = "granted"
-    elif normalized in ("refused", "denied", "refuse", "recusado", "negado", "false"):
-        decision = "refused"
-    else:
-        return jsonify({"error": "Resposta de consentimento inválida."}), 400
+        now = datetime.utcnow()
+        cooldown = _positive_setting("CONSENT_CODE_RESEND_COOLDOWN_SECONDS", 300)
+        max_resends = _positive_setting("CONSENT_CODE_MAX_RESENDS", 3)
+        if consent_request.resend_count >= max_resends:
+            return jsonify({"error": "Limite de reenvios atingido."}), 429
+        if consent_request.code_sent_at:
+            next_send_at = consent_request.code_sent_at + timedelta(seconds=cooldown)
+            if next_send_at > now:
+                retry_after = int((next_send_at - now).total_seconds()) + 1
+                return jsonify({
+                    "error": "Aguarde antes de solicitar outro código.",
+                    "retry_after_seconds": retry_after,
+                }), 429
 
-    return _respond(token, decision)
+        code, code_hash, code_expires_at = issue_consent_code(
+            consent_request.user_id,
+            consent_request.expires_at,
+        )
+        consent_request.code_hash = code_hash
+        consent_request.code_expires_at = code_expires_at
+        consent_request.code_sent_at = now
+        consent_request.failed_attempts = 0
+        consent_request.resend_count += 1
+        db.session.commit()
 
+        if not send_parental_consent_email(consent_request, code):
+            consent_request.code_sent_at = None
+            consent_request.resend_count -= 1
+            db.session.commit()
+            return jsonify({
+                "error": "Não foi possível enviar o email. Tente novamente.",
+                "request_id": consent_request.id,
+            }), 503
+    except RuntimeError:
+        db.session.rollback()
+        current_app.logger.exception("Configuração inválida para o código de consentimento.")
+        return jsonify({"error": "O serviço de consentimento não está configurado."}), 500
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception("Erro ao reenviar o código de consentimento parental.")
+        return jsonify({"error": "Não foi possível reenviar o código."}), 500
 
-@parental_consent_bp.route(
-    "/parental-consent/<token>/<decision>",
-    methods=["GET", "POST"],
-)
-def respond_consent_from_email(token, decision):
-    if decision == "accept":
-        normalized = "granted"
-    elif decision == "refuse":
-        normalized = "refused"
-    else:
-        return jsonify({"error": "Resposta de consentimento inválida."}), 400
-    return _respond(token, normalized)
+    return jsonify({"message": "Novo código enviado."}), 200
