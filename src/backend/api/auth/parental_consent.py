@@ -1,14 +1,15 @@
 import hashlib
+import html
 import hmac
 import os
 import re
 import secrets
 import smtplib
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 
 from apscheduler.schedulers.background import BackgroundScheduler
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, Response, current_app, jsonify, request, url_for
 from sqlalchemy.exc import SQLAlchemyError
 
 from db import db
@@ -36,15 +37,27 @@ def _positive_setting(name, default):
 
 
 def _code_hash(user_id, code):
+    secret = _consent_secret()
+    value = f"{user_id}:{code}".encode("utf-8")
+    return hmac.new(str(secret).encode("utf-8"), value, hashlib.sha256).hexdigest()
+
+
+def _consent_secret():
     secret = current_app.config.get("CONSENT_CODE_SECRET") or current_app.config.get(
         "JWT_SECRET_KEY"
     )
     if not secret or len(str(secret)) < 32:
-        raise RuntimeError(
-            "CONSENT_CODE_SECRET tem de conter pelo menos 32 caracteres."
-        )
-    value = f"{user_id}:{code}".encode("utf-8")
-    return hmac.new(str(secret).encode("utf-8"), value, hashlib.sha256).hexdigest()
+        raise RuntimeError("CONSENT_CODE_SECRET tem de conter pelo menos 32 caracteres.")
+    return str(secret)
+
+
+def _refusal_signature(request_id, expires):
+    message = f"refuse:{request_id}:{expires}".encode("utf-8")
+    return hmac.new(
+        _consent_secret().encode("utf-8"),
+        message,
+        hashlib.sha256,
+    ).hexdigest()
 
 
 def issue_consent_code(user_id, request_expires_at):
@@ -90,13 +103,32 @@ def _smtp_send(recipient, subject, body):
 
 
 def send_parental_consent_email(consent_request, code):
+    expires = int(consent_request.expires_at.replace(tzinfo=timezone.utc).timestamp())
+    signature = _refusal_signature(consent_request.id, expires)
+    refusal_url = url_for(
+        "parental_consent.refuse_consent",
+        request_id=consent_request.id,
+        expires=expires,
+        signature=signature,
+        _external=True,
+    )
+    base_url = os.environ.get("CONSENT_RESPONSE_BASE_URL")
+    if base_url:
+        refusal_url = base_url.rstrip("/") + url_for(
+            "parental_consent.refuse_consent",
+            request_id=consent_request.id,
+            expires=expires,
+            signature=signature,
+        )
     body = (
         f"Foi solicitado o consentimento parental para o registo de "
         f"{consent_request.guardian_name}.\n\n"
         f"Referência do pedido: {consent_request.id}\n"
         f"Código de verificação: {code}\n"
         f"O código é válido até {consent_request.code_expires_at.isoformat()} UTC.\n\n"
-        "Introduza o código no site para consultar o pedido e autorizar ou recusar."
+        "Introduza o código no site para autorizar o registo.\n\n"
+        "Se não autoriza este registo, cancele-o aqui:\n"
+        f"{refusal_url}\n"
     )
     return _smtp_send(
         consent_request.guardian_email,
@@ -173,6 +205,27 @@ def _normalize_decision(decision):
     return None
 
 
+def _apply_decision(consent_request, decision):
+    user = db.session.get(User, consent_request.user_id)
+    if not user:
+        return False
+
+    consent_request.status = "concedido" if decision == "granted" else "recusado"
+    consent_request.responded_at = datetime.utcnow()
+    user.parental_consent = decision == "granted"
+    target_state = "ativo" if decision == "granted" else "recusado"
+    user_state = Userstate.query.filter(
+        db.func.lower(Userstate.state) == target_state
+    ).first()
+    if not user_state:
+        user_state = Userstate(state=target_state.capitalize())
+        db.session.add(user_state)
+        db.session.flush()
+    user.userstate_id = user_state.id
+    db.session.commit()
+    return True
+
+
 @parental_consent_bp.post("/parental-consent/respond")
 def respond_consent():
     data = request.get_json(silent=True)
@@ -224,23 +277,8 @@ def respond_consent():
                 }), 429
             return jsonify({"error": "Código inválido."}), 400
 
-        user = db.session.get(User, consent_request.user_id)
-        if not user:
+        if not _apply_decision(consent_request, decision):
             return jsonify({"error": "Pedido de consentimento inválido."}), 404
-
-        consent_request.status = "concedido" if decision == "granted" else "recusado"
-        consent_request.responded_at = datetime.utcnow()
-        user.parental_consent = decision == "granted"
-        target_state = "ativo" if decision == "granted" else "recusado"
-        user_state = Userstate.query.filter(
-            db.func.lower(Userstate.state) == target_state
-        ).first()
-        if not user_state:
-            user_state = Userstate(state=target_state.capitalize())
-            db.session.add(user_state)
-            db.session.flush()
-        user.userstate_id = user_state.id
-        db.session.commit()
     except RuntimeError:
         db.session.rollback()
         current_app.logger.exception("A chave para os códigos de consentimento não está configurada.")
@@ -251,6 +289,63 @@ def respond_consent():
         return jsonify({"error": "Não foi possível guardar a resposta."}), 500
 
     return jsonify({"status": consent_request.status}), 200
+
+
+@parental_consent_bp.route(
+    "/parental-consent/<int:request_id>/refuse",
+    methods=["GET", "POST"],
+)
+def refuse_consent(request_id):
+    expires_value = request.args.get("expires") if request.method == "GET" else request.form.get("expires")
+    signature = request.args.get("signature") if request.method == "GET" else request.form.get("signature")
+    try:
+        expires = int(expires_value)
+        expected_signature = _refusal_signature(request_id, expires)
+    except (TypeError, ValueError, RuntimeError):
+        return Response("Link de recusa inválido ou expirado.", status=400, mimetype="text/plain")
+
+    if not hmac.compare_digest(expected_signature, signature or ""):
+        return Response("Link de recusa inválido ou expirado.", status=400, mimetype="text/plain")
+
+    now = datetime.now(timezone.utc)
+    if expires <= int(now.timestamp()):
+        return Response("O prazo deste pedido terminou.", status=410, mimetype="text/plain")
+
+    expire_pending_consent_requests(current_app._get_current_object())
+    consent_request = db.session.get(ParentalConsentRequest, request_id)
+    if not consent_request:
+        return Response("Pedido de consentimento não encontrado.", status=404, mimetype="text/plain")
+    if consent_request.expires_at.replace(tzinfo=timezone.utc).timestamp() != expires:
+        return Response("Link de recusa inválido ou expirado.", status=400, mimetype="text/plain")
+    if consent_request.status != "pendente":
+        return Response("Este pedido já foi respondido ou expirou.", status=409, mimetype="text/plain")
+
+    if request.method == "GET":
+        safe_signature = html.escape(signature, quote=True)
+        page = (
+            "<!doctype html><html lang='pt'><meta charset='utf-8'>"
+            "<meta name='viewport' content='width=device-width, initial-scale=1'>"
+            "<title>Cancelar pedido de registo</title>"
+            "<main><h1>Cancelar pedido de registo</h1>"
+            "<p>Confirma que não autoriza este registo? A conta do menor não será ativada.</p>"
+            f"<form method='post'><input type='hidden' name='expires' value='{expires}'>"
+            f"<input type='hidden' name='signature' value='{safe_signature}'>"
+            "<button type='submit'>Sim, cancelar o registo</button></form></main></html>"
+        )
+        return Response(page, mimetype="text/html")
+
+    try:
+        if not _apply_decision(consent_request, "refused"):
+            return Response("Pedido de consentimento não encontrado.", status=404, mimetype="text/plain")
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception("Erro ao guardar recusa do consentimento parental.")
+        return Response("Não foi possível cancelar o registo. Tente novamente.", status=500, mimetype="text/plain")
+    return Response(
+        "O registo foi cancelado. A conta não será ativada.",
+        status=200,
+        mimetype="text/plain",
+    )
 
 
 @parental_consent_bp.post("/parental-consent/<int:request_id>/resend")

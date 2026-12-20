@@ -2,13 +2,17 @@ import sys
 import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 from unittest.mock import patch
 
 from flask import Flask
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from api.auth.parental_consent import parental_consent_bp
+from api.auth.parental_consent import (
+    parental_consent_bp,
+    send_parental_consent_email,
+)
 from api.auth.register import register_bp
 from db import db
 from models import (
@@ -159,6 +163,49 @@ class ParentalConsentEndpointTests(unittest.TestCase):
             self.assertFalse(user.parental_consent)
             self.assertEqual(state.state.lower(), "recusado")
             self.assertEqual(consent.status, "recusado")
+
+    def test_refusal_email_link_requires_confirmation_and_cancels(self):
+        request_id, _ = self._create_minor_request()
+        with self.app.app_context():
+            consent = db.session.get(ParentalConsentRequest, request_id)
+            with patch(
+                "api.auth.parental_consent._smtp_send",
+                return_value=True,
+            ) as smtp_send:
+                with self.app.test_request_context(
+                    "/api/auth/register",
+                    base_url="http://127.0.0.1:5000",
+                ):
+                    self.assertTrue(send_parental_consent_email(consent, "12345678"))
+            email_body = smtp_send.call_args.args[2]
+
+        link = next(line for line in email_body.splitlines() if "/refuse?" in line)
+        parsed = urlparse(link)
+        query = parse_qs(parsed.query)
+        refusal_url = f"{parsed.path}?{parsed.query}"
+
+        confirmation = self.client.get(refusal_url)
+        self.assertEqual(confirmation.status_code, 200)
+        self.assertIn("Sim, cancelar o registo", confirmation.get_data(as_text=True))
+        with self.app.app_context():
+            consent = db.session.get(ParentalConsentRequest, request_id)
+            self.assertEqual(consent.status, "pendente")
+
+        cancelled = self.client.post(
+            refusal_url,
+            data={
+                "expires": query["expires"][0],
+                "signature": query["signature"][0],
+            },
+        )
+        self.assertEqual(cancelled.status_code, 200)
+        with self.app.app_context():
+            consent = db.session.get(ParentalConsentRequest, request_id)
+            user = db.session.get(User, consent.user_id)
+            state = db.session.get(Userstate, user.userstate_id)
+            self.assertEqual(consent.status, "recusado")
+            self.assertFalse(user.parental_consent)
+            self.assertEqual(state.state.lower(), "recusado")
 
     def test_code_can_only_be_used_once(self):
         request_id, code = self._create_minor_request()
