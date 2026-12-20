@@ -1,5 +1,6 @@
 from flask import Blueprint, current_app, g, jsonify, request
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.orm import selectinload
 
 from api.auth.authorization import role_required
 from api.public import is_published_filter
@@ -29,6 +30,14 @@ def _serialize(resourcelevel):
         "video_url": resourcelevel.video_url,
         "pdf_url": resourcelevel.pdf_url,
         "resourcestate_id": resourcelevel.resourcestate_id,
+        "resource": {
+            "id": resourcelevel.resource.id,
+            "name": resourcelevel.resource.name,
+        },
+        "resourcestate": {
+            "id": resourcelevel.resourcestate.id,
+            "state": resourcelevel.resourcestate.state,
+        },
     }
 
 
@@ -50,7 +59,10 @@ def _visible_resource_query(resource_id):
 
 
 def _visible_levels_query(resource_id):
-    query = Resourcelevel.query.filter_by(resource_id=resource_id)
+    query = Resourcelevel.query.options(
+        selectinload(Resourcelevel.resource),
+        selectinload(Resourcelevel.resourcestate),
+    ).filter_by(resource_id=resource_id)
     if not _is_management_user():
         query = query.join(
             Resourcestate,

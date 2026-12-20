@@ -29,3 +29,7 @@ class Resource(db.Model):
     )
     img_url = db.Column(db.String(500), nullable=True)
     badge_url = db.Column(db.String(500), nullable=True)
+
+    healtharea = db.relationship("Healtharea")
+    resourcetype = db.relationship("Resourcetype")
+    resourcestate = db.relationship("Resourcestate")

@@ -1,5 +1,6 @@
 from flask import Blueprint, current_app, g, jsonify, request
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.orm import selectinload
 
 from api.auth.authorization import role_required
 from api.public import is_published_filter
@@ -48,6 +49,18 @@ def _serialize(resource):
         "healtharea_id": resource.healtharea_id,
         "resourcetype_id": resource.resourcetype_id,
         "resourcestate_id": resource.resourcestate_id,
+        "healtharea": {
+            "id": resource.healtharea.id,
+            "title": resource.healtharea.title,
+        },
+        "resourcetype": {
+            "id": resource.resourcetype.id,
+            "type": resource.resourcetype.type,
+        },
+        "resourcestate": {
+            "id": resource.resourcestate.id,
+            "state": resource.resourcestate.state,
+        },
         "img_url": resource.img_url,
         "badge_url": resource.badge_url,
     }
@@ -61,7 +74,11 @@ def _is_management_user():
 
 
 def _visible_resources_query():
-    query = Resource.query
+    query = Resource.query.options(
+        selectinload(Resource.healtharea),
+        selectinload(Resource.resourcetype),
+        selectinload(Resource.resourcestate),
+    )
     if not _is_management_user():
         query = query.join(
             Resourcestate,

@@ -131,6 +131,19 @@ class ResourceManagementTests(unittest.TestCase):
         )
         self.assertEqual(created.status_code, 201)
         resource_id = created.get_json()["resource"]["id"]
+        created_resource = created.get_json()["resource"]
+        self.assertEqual(
+            created_resource["healtharea"],
+            {"id": self.healtharea_id, "title": "Saúde Mental"},
+        )
+        self.assertEqual(
+            created_resource["resourcetype"],
+            {"id": self.resource_type_id, "type": "Curso"},
+        )
+        self.assertEqual(
+            created_resource["resourcestate"],
+            {"id": self.resource_state_id, "state": "Rascunho"},
+        )
 
         listed = self.client.get("/api/resources", headers=headers)
         self.assertEqual(listed.status_code, 200)
@@ -380,6 +393,15 @@ class ResourceManagementTests(unittest.TestCase):
         )
         self.assertEqual(first.status_code, 201)
         self.assertEqual(second.status_code, 201)
+        first_level = first.get_json()["resourcelevel"]
+        self.assertEqual(
+            first_level["resource"],
+            {"id": resource_id, "name": "Curso de teste"},
+        )
+        self.assertEqual(
+            first_level["resourcestate"],
+            {"id": self.resource_state_id, "state": "Rascunho"},
+        )
         first_id = first.get_json()["resourcelevel"]["id"]
 
         listed = self.client.get(create_url, headers=headers)

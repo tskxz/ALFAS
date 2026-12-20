@@ -25,3 +25,6 @@ class Resourcelevel(db.Model):
         db.ForeignKey("resourcestates.id"),
         nullable=False,
     )
+
+    resource = db.relationship("Resource")
+    resourcestate = db.relationship("Resourcestate")
