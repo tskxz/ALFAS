@@ -5,7 +5,11 @@ from sqlalchemy.dialects.mysql import BIGINT, INTEGER
 class Answer(db.Model):
     __tablename__ = "answers"
 
-    id = db.Column(BIGINT(unsigned=True), primary_key=True, autoincrement=True)
+    id = db.Column(
+        BIGINT(unsigned=True).with_variant(db.Integer, "sqlite"),
+        primary_key=True,
+        autoincrement=True,
+    )
     answer = db.Column(db.Text, nullable=False)
     question_id = db.Column(
         BIGINT(unsigned=True),
