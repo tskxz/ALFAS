@@ -27,3 +27,7 @@ class Quiz(db.Model):
         db.ForeignKey("qastates.id"),
         nullable=False,
     )
+
+    resource = db.relationship("Resource")
+    quiztype = db.relationship("Quiztype")
+    qastate = db.relationship("Qastate")

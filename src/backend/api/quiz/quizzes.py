@@ -1,5 +1,6 @@
 from flask import Blueprint, current_app, g, jsonify, request
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.orm import selectinload
 
 from api.auth.authorization import role_required
 from db import db
@@ -20,7 +21,11 @@ def _is_management_user():
 
 
 def _visible_quizzes_query():
-    query = Quiz.query
+    query = Quiz.query.options(
+        selectinload(Quiz.resource),
+        selectinload(Quiz.quiztype),
+        selectinload(Quiz.qastate),
+    )
     if not _is_management_user():
         query = (
             query.join(Qastate, Quiz.qastate_id == Qastate.id)
@@ -40,6 +45,18 @@ def _serialize(quiz):
         "resource_id": quiz.resource_id,
         "quiztype_id": quiz.quiztype_id,
         "qastate_id": quiz.qastate_id,
+        "resource": {
+            "id": quiz.resource.id,
+            "name": quiz.resource.name,
+        },
+        "quiztype": {
+            "id": quiz.quiztype.id,
+            "type": quiz.quiztype.type,
+        },
+        "qastate": {
+            "id": quiz.qastate.id,
+            "state": quiz.qastate.state,
+        },
     }
 
 

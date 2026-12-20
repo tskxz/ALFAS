@@ -148,6 +148,18 @@ class QuizManagementTests(unittest.TestCase):
         created = self._create_quiz(headers=headers)
         self.assertEqual(created.status_code, 201)
         quiz_id = created.get_json()["quiz"]["id"]
+        self.assertEqual(
+            created.get_json()["quiz"]["resource"],
+            {"id": self.resource_id, "name": "Gerir a Ansiedade"},
+        )
+        self.assertEqual(
+            created.get_json()["quiz"]["quiztype"],
+            {"id": self.quiz_type_id, "type": "Final"},
+        )
+        self.assertEqual(
+            created.get_json()["quiz"]["qastate"],
+            {"id": self.published_state_id, "state": "Publicado"},
+        )
 
         listed = self.client.get(
             f"/api/quizzes?resource_id={self.resource_id}",
