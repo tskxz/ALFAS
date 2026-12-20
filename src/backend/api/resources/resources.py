@@ -1,7 +1,8 @@
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from api.auth.authorization import role_required
+from api.public import is_published_filter
 from db import db
 from models import (
     Healtharea,
@@ -50,6 +51,23 @@ def _serialize(resource):
         "img_url": resource.img_url,
         "badge_url": resource.badge_url,
     }
+
+
+def _is_management_user():
+    return bool(
+        {"admin", "administrator", "manager"}
+        & {role.strip().lower() for role in g.authenticated_roles}
+    )
+
+
+def _visible_resources_query():
+    query = Resource.query
+    if not _is_management_user():
+        query = query.join(
+            Resourcestate,
+            Resource.resourcestate_id == Resourcestate.id,
+        ).filter(is_published_filter())
+    return query
 
 
 def _validate_payload(data, partial=False):
@@ -118,11 +136,11 @@ def _has_history(resource_id):
 
 
 @resources_bp.get("/resources")
-@role_required("Admin", "Administrator", "Manager")
+@role_required("Admin", "Administrator", "Manager", "Registado")
 def list_resources():
     try:
         level = request.args.get("level")
-        query = Resource.query
+        query = _visible_resources_query()
         if level is not None:
             try:
                 level = int(level)
@@ -130,7 +148,10 @@ def list_resources():
                 return jsonify({"error": "O nível tem de ser um inteiro positivo."}), 400
             if level <= 0:
                 return jsonify({"error": "O nível tem de ser um inteiro positivo."}), 400
-            query = query.join(Resourcelevel).filter(Resourcelevel.level == level)
+            query = query.join(
+                Resourcelevel,
+                Resourcelevel.resource_id == Resource.id,
+            ).filter(Resourcelevel.level == level)
         resources = query.order_by(Resource.id.asc()).all()
     except SQLAlchemyError:
         current_app.logger.exception("Erro ao consultar recursos.")
@@ -164,10 +185,10 @@ def create_resource():
 
 
 @resources_bp.get("/resources/<int:resource_id>")
-@role_required("Admin", "Administrator", "Manager")
+@role_required("Admin", "Administrator", "Manager", "Registado")
 def get_resource(resource_id):
     try:
-        resource = db.session.get(Resource, resource_id)
+        resource = _visible_resources_query().filter_by(id=resource_id).first()
     except SQLAlchemyError:
         current_app.logger.exception("Erro ao consultar recurso %s.", resource_id)
         return jsonify({"error": "Não foi possível carregar o recurso."}), 500

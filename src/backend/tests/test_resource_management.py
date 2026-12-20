@@ -65,6 +65,7 @@ class ResourceManagementTests(unittest.TestCase):
             self.schoolyear = Schoolyear(schoolyear="10.º ano")
             self.userstate = Userstate(state="Ativo")
             self.resource_state = Resourcestate(state="Rascunho")
+            self.published_state = Resourcestate(state="Publicado")
             self.resource_type = Resourcetype(type="Curso")
             self.healtharea = Healtharea(
                 title="Saúde Mental",
@@ -76,6 +77,7 @@ class ResourceManagementTests(unittest.TestCase):
                     self.schoolyear,
                     self.userstate,
                     self.resource_state,
+                    self.published_state,
                     self.resource_type,
                 ]
             )
@@ -87,6 +89,7 @@ class ResourceManagementTests(unittest.TestCase):
             self.schoolyear_id = self.schoolyear.id
             self.userstate_id = self.userstate.id
             self.resource_state_id = self.resource_state.id
+            self.published_state_id = self.published_state.id
             self.resource_type_id = self.resource_type.id
             self.healtharea_id = self.healtharea.id
         self.client = self.app.test_client()
@@ -213,12 +216,90 @@ class ResourceManagementTests(unittest.TestCase):
 
     def test_resource_routes_require_management_role(self):
         unauthorized = self.client.get("/api/resources")
-        forbidden = self.client.get(
+        registered = self.client.get(
             "/api/resources",
             headers=self._headers("Registado"),
         )
+        forbidden = self.client.post(
+            "/api/resources",
+            headers=self._headers("Registado"),
+            json=self._resource_payload(),
+        )
         self.assertEqual(unauthorized.status_code, 401)
+        self.assertEqual(registered.status_code, 200)
         self.assertEqual(forbidden.status_code, 403)
+
+    def test_registered_users_only_see_published_resources_and_levels(self):
+        manager_headers = self._headers("Manager")
+        draft_resource = self._create_resource().get_json()["resource"]["id"]
+        published_payload = self._resource_payload()
+        published_payload["resourcestate_id"] = self.published_state_id
+        published_resource = self.client.post(
+            "/api/resources",
+            headers=manager_headers,
+            json=published_payload,
+        ).get_json()["resource"]["id"]
+
+        draft_level = self.client.post(
+            f"/api/resources/{published_resource}/levels",
+            headers=manager_headers,
+            json={
+                "level": 1,
+                "title": "Rascunho",
+                "resourcestate_id": self.resource_state_id,
+            },
+        ).get_json()["resourcelevel"]["id"]
+        published_level = self.client.post(
+            f"/api/resources/{published_resource}/levels",
+            headers=manager_headers,
+            json={
+                "level": 2,
+                "title": "Publicado",
+                "resourcestate_id": self.published_state_id,
+            },
+        ).get_json()["resourcelevel"]["id"]
+
+        user_headers = self._headers("Registado")
+        listed = self.client.get("/api/resources", headers=user_headers)
+        self.assertEqual(
+            [item["id"] for item in listed.get_json()["items"]],
+            [published_resource],
+        )
+        self.assertEqual(
+            self.client.get(
+                f"/api/resources/{draft_resource}",
+                headers=user_headers,
+            ).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.get(
+                f"/api/resources/{published_resource}",
+                headers=user_headers,
+            ).status_code,
+            200,
+        )
+
+        levels_url = f"/api/resources/{published_resource}/levels"
+        listed_levels = self.client.get(levels_url, headers=user_headers)
+        self.assertEqual(
+            [item["id"] for item in listed_levels.get_json()["items"]],
+            [published_level],
+        )
+        self.assertEqual(
+            self.client.get(
+                f"{levels_url}/{draft_level}",
+                headers=user_headers,
+            ).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.get(
+                f"{levels_url}/{published_level}",
+                headers=user_headers,
+            ).status_code,
+            200,
+        )
 
     def test_resource_delete_preserves_registration_and_quiz_history(self):
         headers = self._headers("Admin")

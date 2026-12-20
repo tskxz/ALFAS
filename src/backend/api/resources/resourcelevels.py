@@ -1,7 +1,8 @@
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from api.auth.authorization import role_required
+from api.public import is_published_filter
 from db import db
 from models import Resource, Resourcelevel, ResourcelevelUser, Resourcestate
 
@@ -29,6 +30,33 @@ def _serialize(resourcelevel):
         "pdf_url": resourcelevel.pdf_url,
         "resourcestate_id": resourcelevel.resourcestate_id,
     }
+
+
+def _is_management_user():
+    return bool(
+        {"admin", "administrator", "manager"}
+        & {role.strip().lower() for role in g.authenticated_roles}
+    )
+
+
+def _visible_resource_query(resource_id):
+    query = Resource.query.filter_by(id=resource_id)
+    if not _is_management_user():
+        query = query.join(
+            Resourcestate,
+            Resource.resourcestate_id == Resourcestate.id,
+        ).filter(is_published_filter())
+    return query
+
+
+def _visible_levels_query(resource_id):
+    query = Resourcelevel.query.filter_by(resource_id=resource_id)
+    if not _is_management_user():
+        query = query.join(
+            Resourcestate,
+            Resourcelevel.resourcestate_id == Resourcestate.id,
+        ).filter(is_published_filter())
+    return query
 
 
 def _validate_payload(data, partial=False):
@@ -84,16 +112,15 @@ def _level_conflict(resource_id, level, exclude_id=None):
 
 
 @resourcelevels_bp.get("/resources/<int:resource_id>/levels")
-@role_required("Admin", "Administrator", "Manager")
+@role_required("Admin", "Administrator", "Manager", "Registado")
 def list_resource_levels(resource_id):
     try:
-        if db.session.get(Resource, resource_id) is None:
+        if _visible_resource_query(resource_id).first() is None:
             return jsonify({"error": "Recurso não encontrado."}), 404
-        levels = (
-            Resourcelevel.query.filter_by(resource_id=resource_id)
-            .order_by(Resourcelevel.level.asc(), Resourcelevel.id.asc())
-            .all()
-        )
+        levels = _visible_levels_query(resource_id).order_by(
+            Resourcelevel.level.asc(),
+            Resourcelevel.id.asc(),
+        ).all()
     except SQLAlchemyError:
         current_app.logger.exception("Erro ao consultar níveis do recurso %s.", resource_id)
         return jsonify({"error": "Não foi possível carregar os níveis do recurso."}), 500
@@ -128,12 +155,13 @@ def create_resource_level(resource_id):
 @resourcelevels_bp.get(
     "/resources/<int:resource_id>/levels/<int:resourcelevel_id>"
 )
-@role_required("Admin", "Administrator", "Manager")
+@role_required("Admin", "Administrator", "Manager", "Registado")
 def get_resource_level(resource_id, resourcelevel_id):
     try:
-        resourcelevel = Resourcelevel.query.filter_by(
+        if _visible_resource_query(resource_id).first() is None:
+            return jsonify({"error": "Nível não encontrado neste recurso."}), 404
+        resourcelevel = _visible_levels_query(resource_id).filter_by(
             id=resourcelevel_id,
-            resource_id=resource_id,
         ).first()
     except SQLAlchemyError:
         current_app.logger.exception("Erro ao consultar nível %s.", resourcelevel_id)
