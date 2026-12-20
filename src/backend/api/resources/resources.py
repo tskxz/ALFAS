@@ -121,7 +121,17 @@ def _has_history(resource_id):
 @role_required("Admin", "Administrator", "Manager")
 def list_resources():
     try:
-        resources = Resource.query.order_by(Resource.id.asc()).all()
+        level = request.args.get("level")
+        query = Resource.query
+        if level is not None:
+            try:
+                level = int(level)
+            except ValueError:
+                return jsonify({"error": "O nível tem de ser um inteiro positivo."}), 400
+            if level <= 0:
+                return jsonify({"error": "O nível tem de ser um inteiro positivo."}), 400
+            query = query.join(Resourcelevel).filter(Resourcelevel.level == level)
+        resources = query.order_by(Resource.id.asc()).all()
     except SQLAlchemyError:
         current_app.logger.exception("Erro ao consultar recursos.")
         return jsonify({"error": "Não foi possível carregar os recursos."}), 500

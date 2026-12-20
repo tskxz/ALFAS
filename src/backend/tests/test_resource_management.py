@@ -154,6 +154,44 @@ class ResourceManagementTests(unittest.TestCase):
             404,
         )
 
+    def test_resources_can_be_filtered_by_level(self):
+        headers = self._headers("Manager")
+        resource_id = self._create_resource().get_json()["resource"]["id"]
+        levels_url = f"/api/resources/{resource_id}/levels"
+        for level_number in (1, 2):
+            response = self.client.post(
+                levels_url,
+                headers=headers,
+                json={
+                    "level": level_number,
+                    "title": f"Nível {level_number}",
+                    "resourcestate_id": self.resource_state_id,
+                },
+            )
+            self.assertEqual(response.status_code, 201)
+
+        other_resource_id = self._create_resource().get_json()["resource"]["id"]
+        response = self.client.post(
+            f"/api/resources/{other_resource_id}/levels",
+            headers=headers,
+            json={
+                "level": 1,
+                "title": "Só nível 1",
+                "resourcestate_id": self.resource_state_id,
+            },
+        )
+        self.assertEqual(response.status_code, 201)
+
+        matching = self.client.get("/api/resources?level=2", headers=headers)
+        self.assertEqual(matching.status_code, 200)
+        self.assertEqual(
+            [resource["id"] for resource in matching.get_json()["items"]],
+            [resource_id],
+        )
+
+        invalid = self.client.get("/api/resources?level=abc", headers=headers)
+        self.assertEqual(invalid.status_code, 400)
+
     def test_resource_create_rejects_missing_or_invalid_references(self):
         headers = self._headers("Manager")
         missing = self.client.post(
