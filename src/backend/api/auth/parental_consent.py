@@ -315,7 +315,7 @@ def refuse_consent(request_id):
     consent_request = db.session.get(ParentalConsentRequest, request_id)
     if not consent_request:
         return Response("Pedido de consentimento não encontrado.", status=404, mimetype="text/plain")
-    if consent_request.expires_at.replace(tzinfo=timezone.utc).timestamp() != expires:
+    if int(consent_request.expires_at.replace(tzinfo=timezone.utc).timestamp()) != expires:
         return Response("Link de recusa inválido ou expirado.", status=400, mimetype="text/plain")
     if consent_request.status != "pendente":
         return Response("Este pedido já foi respondido ou expirou.", status=409, mimetype="text/plain")
