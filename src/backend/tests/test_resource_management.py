@@ -188,6 +188,7 @@ class ResourceManagementTests(unittest.TestCase):
             [resource["id"] for resource in matching.get_json()["items"]],
             [resource_id],
         )
+        self.assertEqual(matching.get_json()["items"][0]["level"], 2)
 
         invalid = self.client.get("/api/resources?level=abc", headers=headers)
         self.assertEqual(invalid.status_code, 400)

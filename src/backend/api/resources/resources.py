@@ -135,7 +135,11 @@ def list_resources():
     except SQLAlchemyError:
         current_app.logger.exception("Erro ao consultar recursos.")
         return jsonify({"error": "Não foi possível carregar os recursos."}), 500
-    return jsonify({"items": [_serialize(resource) for resource in resources]}), 200
+    items = [_serialize(resource) for resource in resources]
+    if level is not None:
+        for item in items:
+            item["level"] = level
+    return jsonify({"items": items}), 200
 
 
 @resources_bp.post("/resources")
