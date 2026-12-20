@@ -106,7 +106,6 @@ class QuestionManagementTests(unittest.TestCase):
     def _payload(self, state_id=None):
         return {
             "title": "Qual estratégia ajuda a gerir ansiedade?",
-            "quiz_id": self.quiz_id,
             "qastate_id": state_id or self.published_state_id,
         }
 
@@ -167,9 +166,21 @@ class QuestionManagementTests(unittest.TestCase):
         invalid = self.client.post(
             url,
             headers=manager_headers,
-            json={"title": "Sem referências", "quiz_id": 999, "qastate_id": 999},
+            json={"title": "Sem referência de estado", "qastate_id": 999},
         )
         self.assertEqual(invalid.status_code, 400)
+        duplicated_id = self.client.post(
+            url,
+            headers=manager_headers,
+            json={**self._payload(), "quiz_id": self.quiz_id},
+        )
+        self.assertEqual(duplicated_id.status_code, 400)
+        missing_quiz = self.client.post(
+            "/api/quizzes/999/questions",
+            headers=manager_headers,
+            json=self._payload(),
+        )
+        self.assertEqual(missing_quiz.status_code, 404)
         self.assertEqual(self.client.get(url).status_code, 401)
         self.assertEqual(
             self.client.post(url, headers=self._headers("Registado"), json=self._payload()).status_code,
@@ -188,17 +199,24 @@ class QuestionManagementTests(unittest.TestCase):
             )
             db.session.commit()
 
-        blocked_update = self.client.patch(
+        updated = self.client.patch(
             f"{url}/{question_id}",
             headers=manager_headers,
-            json={"title": "Não alterar"},
+            json={"title": "Pergunta atualizada"},
         )
-        blocked_delete = self.client.delete(
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.get_json()["question"]["title"], "Pergunta atualizada")
+        with self.app.app_context():
+            self.assertIsNotNone(Answer.query.filter_by(question_id=question_id).first())
+
+        removed = self.client.delete(
             f"{url}/{question_id}",
             headers=manager_headers,
         )
-        self.assertEqual(blocked_update.status_code, 409)
-        self.assertEqual(blocked_delete.status_code, 409)
+        self.assertEqual(removed.status_code, 204)
+        with self.app.app_context():
+            self.assertIsNone(Answer.query.filter_by(question_id=question_id).first())
+            self.assertIsNone(db.session.get(Question, question_id))
 
 
 if __name__ == "__main__":

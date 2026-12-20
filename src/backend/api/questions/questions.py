@@ -8,8 +8,8 @@ from models import Answer, Qastate, Question, Quiz, Resource, Resourcestate
 
 
 questions_bp = Blueprint("questions", __name__)
-QUESTION_FIELDS = {"title", "quiz_id", "qastate_id"}
-REQUIRED_FIELDS = {"title", "quiz_id", "qastate_id"}
+QUESTION_FIELDS = {"title", "qastate_id"}
+REQUIRED_FIELDS = {"title", "qastate_id"}
 MANAGEMENT_ROLES = {"admin", "administrator", "manager"}
 
 
@@ -72,13 +72,6 @@ def _validate_payload(data, partial=False):
         if not isinstance(title, str) or not title.strip():
             return None, "O texto da pergunta é obrigatório."
         updates["title"] = title.strip()
-    if "quiz_id" in data:
-        quiz_id = data["quiz_id"]
-        if isinstance(quiz_id, bool) or not isinstance(quiz_id, int) or quiz_id <= 0:
-            return None, "Indique um quiz_id válido."
-        if db.session.get(Quiz, quiz_id) is None:
-            return None, "Indique um questionário existente."
-        updates["quiz_id"] = quiz_id
     if "qastate_id" in data:
         state_id = data["qastate_id"]
         if isinstance(state_id, bool) or not isinstance(state_id, int) or state_id <= 0:
@@ -115,8 +108,7 @@ def create_question(quiz_id):
             return jsonify({"error": error}), 400
         if not _quiz_exists(quiz_id):
             return jsonify({"error": "Questionário não encontrado."}), 404
-        if values["quiz_id"] != quiz_id:
-            return jsonify({"error": "A pergunta deve pertencer ao questionário indicado na rota."}), 400
+        values["quiz_id"] = quiz_id
         question = Question(**values)
         db.session.add(question)
         db.session.commit()
@@ -158,15 +150,9 @@ def update_question(quiz_id, question_id):
         )
         if error:
             return jsonify({"error": error}), 400
-        if "quiz_id" in values and values["quiz_id"] != quiz_id:
-            return jsonify({"error": "Não é permitido mover a pergunta para outro questionário."}), 400
         question = Question.query.filter_by(id=question_id, quiz_id=quiz_id).first()
         if question is None:
             return jsonify({"error": "Pergunta não encontrada neste questionário."}), 404
-        if Answer.query.filter_by(question_id=question_id).first():
-            return jsonify({
-                "error": "A pergunta tem respostas associadas e não pode ser editada."
-            }), 409
         for field, value in values.items():
             setattr(question, field, value)
         db.session.commit()
@@ -188,10 +174,7 @@ def delete_question(quiz_id, question_id):
         question = Question.query.filter_by(id=question_id, quiz_id=quiz_id).first()
         if question is None:
             return jsonify({"error": "Pergunta não encontrada neste questionário."}), 404
-        if Answer.query.filter_by(question_id=question_id).first():
-            return jsonify({
-                "error": "A pergunta tem respostas associadas e não pode ser removida."
-            }), 409
+        Answer.query.filter_by(question_id=question_id).delete()
         db.session.delete(question)
         db.session.commit()
     except IntegrityError:
