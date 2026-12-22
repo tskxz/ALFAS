@@ -3,19 +3,16 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from api.auth.authorization import token_required
 from db import db
-from models import Resource, ResourceUser, Resourcetype
+from models import Resource, ResourceUser
 
 
-favorites_bp = Blueprint("webinar_favorites", __name__)
+favorites_bp = Blueprint("resource_favorites", __name__)
 
 
-def _get_webinar(resource_id):
+def _get_resource(resource_id):
     resource = db.session.get(Resource, resource_id)
     if resource is None:
         return None, (jsonify({"error": "Recurso não encontrado."}), 404)
-    resource_type = db.session.get(Resourcetype, resource.resourcetype_id)
-    if resource_type is None or resource_type.type.strip().lower() != "webinar":
-        return None, (jsonify({"error": "O recurso indicado não é um webinar."}), 400)
     return resource, None
 
 
@@ -23,7 +20,7 @@ def _get_webinar(resource_id):
 @token_required
 def add_favorite(resource_id):
     try:
-        resource, error_response = _get_webinar(resource_id)
+        resource, error_response = _get_resource(resource_id)
         if error_response:
             return error_response
         favorite = ResourceUser.query.filter_by(
@@ -43,10 +40,10 @@ def add_favorite(resource_id):
         db.session.commit()
     except IntegrityError:
         db.session.rollback()
-        return jsonify({"error": "O webinar já está nos favoritos."}), 409
+        return jsonify({"error": "O recurso já está nos favoritos."}), 409
     except SQLAlchemyError:
         db.session.rollback()
-        return jsonify({"error": "Não foi possível adicionar o webinar aos favoritos."}), 500
+        return jsonify({"error": "Não foi possível adicionar o recurso aos favoritos."}), 500
     return jsonify({
         "favorite": {
             "resource_id": resource.id,
@@ -64,31 +61,29 @@ def remove_favorite(resource_id):
             resource_id=resource_id,
         ).first()
         if favorite is None or not favorite.favorite:
-            return jsonify({"error": "O webinar não está nos favoritos."}), 404
+            return jsonify({"error": "O recurso não está nos favoritos."}), 404
         favorite.favorite = False
         db.session.commit()
     except SQLAlchemyError:
         db.session.rollback()
-        return jsonify({"error": "Não foi possível remover o webinar dos favoritos."}), 500
+        return jsonify({"error": "Não foi possível remover o recurso dos favoritos."}), 500
     return "", 204
 
 
-@favorites_bp.get("/users/me/favorite-webinars")
+@favorites_bp.get("/users/me/favorite-resources")
 @token_required
-def list_favorite_webinars():
+def list_favorite_resources():
     try:
         rows = (
             db.session.query(ResourceUser, Resource)
             .join(Resource, Resource.id == ResourceUser.resource_id)
-            .join(Resourcetype, Resourcetype.id == Resource.resourcetype_id)
             .filter(ResourceUser.user_id == g.authenticated_user_id)
             .filter(ResourceUser.favorite.is_(True))
-            .filter(db.func.lower(db.func.trim(Resourcetype.type)) == "webinar")
             .order_by(Resource.id.asc())
             .all()
         )
     except SQLAlchemyError:
-        return jsonify({"error": "Não foi possível listar os webinars favoritos."}), 500
+        return jsonify({"error": "Não foi possível listar os recursos favoritos."}), 500
 
     return jsonify({
         "items": [

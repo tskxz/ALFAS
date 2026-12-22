@@ -24,7 +24,7 @@ from models import (
 )
 
 
-class WebinarFavoriteTests(unittest.TestCase):
+class ResourceFavoriteTests(unittest.TestCase):
     def setUp(self):
         self.app = Flask(__name__)
         self.app.config.update(
@@ -118,7 +118,7 @@ class WebinarFavoriteTests(unittest.TestCase):
         self.assertEqual(duplicate.status_code, 200)
 
         listed = self.client.get(
-            "/api/users/me/favorite-webinars",
+            "/api/users/me/favorite-resources",
             headers=headers,
         )
         self.assertEqual(listed.status_code, 200)
@@ -126,7 +126,7 @@ class WebinarFavoriteTests(unittest.TestCase):
 
         other_user = self._headers(2)
         other_list = self.client.get(
-            "/api/users/me/favorite-webinars",
+            "/api/users/me/favorite-resources",
             headers=other_user,
         )
         self.assertEqual(other_list.get_json()["items"], [])
@@ -137,12 +137,12 @@ class WebinarFavoriteTests(unittest.TestCase):
         )
         self.assertEqual(removed.status_code, 204)
         listed_after = self.client.get(
-            "/api/users/me/favorite-webinars",
+            "/api/users/me/favorite-resources",
             headers=headers,
         )
         self.assertEqual(listed_after.get_json()["items"], [])
 
-    def test_requires_authentication_and_valid_webinar(self):
+    def test_requires_authentication_and_existing_resource(self):
         self.assertEqual(
             self.client.post(
                 f"/api/resources/{self.webinar_id}/favorite"
@@ -162,7 +162,7 @@ class WebinarFavoriteTests(unittest.TestCase):
                 f"/api/resources/{self.workshop_id}/favorite",
                 headers=headers,
             ).status_code,
-            400,
+            201,
         )
 
 
