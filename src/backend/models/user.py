@@ -1,14 +1,18 @@
 from datetime import date, datetime
 from db import db
 from werkzeug.security import generate_password_hash, check_password_hash
-from sqlalchemy.dialects.mysql import BIGINT, INTEGER
+from sqlalchemy.dialects.mysql import INTEGER
 
 
 class User(db.Model):
 
     __tablename__ = "users"
 
-    id = db.Column(BIGINT(unsigned=True), primary_key=True, autoincrement=True)
+    id = db.Column(
+        db.BigInteger().with_variant(db.Integer, "sqlite"),
+        primary_key=True,
+        autoincrement=True,
+    )
     name = db.Column(db.String(255), nullable=False)
     gender_id = db.Column(
         INTEGER(unsigned=True),

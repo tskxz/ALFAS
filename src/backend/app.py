@@ -8,6 +8,10 @@ from db import db
 from api.auth.register import register_bp
 from api.auth.login import auth_bp
 from api.auth.logout import logout_bp, start_token_cleanup_scheduler
+from api.auth.parental_consent import (
+    parental_consent_bp,
+    start_consent_cleanup_scheduler,
+)
 from api.metrics import metrics_bp
 from api.public.activities import activities_bp
 from api.public.health_areas import health_areas_bp
@@ -16,6 +20,7 @@ from api.schoolyears.get_schoolyears import schoolyears_bp
 from api.genders.get_genders import genders_bp
 from api.users.profile import users_bp
 from api.resources import resources_bp, resourcelevels_bp
+from api.resources import favorites_bp
 import api.users.completed_resources  # noqa: F401  regista a rota no users_bp
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
@@ -46,18 +51,23 @@ from models import (
     Schoolyear,
     User,
     Userstate,
+    ParentalConsentRequest,
 )
 
 load_dotenv()
 
 app = Flask(__name__)
 app.config["JWT_SECRET_KEY"] = os.environ.get("JWT_SECRET_KEY")
+app.config["CONSENT_CODE_SECRET"] = (
+    os.environ.get("CONSENT_CODE_SECRET") or app.config["JWT_SECRET_KEY"]
+)
 CORS(app)
 app.register_blueprint(schoolyears_bp, url_prefix="/api")
 app.register_blueprint(genders_bp, url_prefix="/api")
 app.register_blueprint(register_bp, url_prefix="/api")
 app.register_blueprint(auth_bp, url_prefix="/api/auth")
 app.register_blueprint(logout_bp, url_prefix="/api/auth")
+app.register_blueprint(parental_consent_bp, url_prefix="/api")
 app.register_blueprint(health_areas_bp, url_prefix="/api/public")
 app.register_blueprint(news_bp, url_prefix="/api/public")
 app.register_blueprint(activities_bp, url_prefix="/api/public")
@@ -65,6 +75,7 @@ app.register_blueprint(metrics_bp, url_prefix="/api/metrics")
 app.register_blueprint(users_bp, url_prefix="/api/users")
 app.register_blueprint(resources_bp, url_prefix="/api")
 app.register_blueprint(resourcelevels_bp, url_prefix="/api")
+app.register_blueprint(favorites_bp, url_prefix="/api")
 
 limiter = Limiter(
     get_remote_address,
@@ -73,6 +84,7 @@ limiter = Limiter(
 )
 limiter.limit("5 per minute")(auth_bp)
 limiter.limit("5 per minute")(register_bp)
+limiter.limit("5 per minute")(parental_consent_bp)
 
 
 @app.errorhandler(429)
@@ -126,6 +138,7 @@ db.init_app(app)
 
 migrate = Migrate(app, db)
 start_token_cleanup_scheduler(app)
+start_consent_cleanup_scheduler(app)
 
 
 if __name__ == "__main__":
