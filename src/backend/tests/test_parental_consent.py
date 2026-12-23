@@ -172,12 +172,27 @@ class ParentalConsentEndpointTests(unittest.TestCase):
                 "api.auth.parental_consent._smtp_send",
                 return_value=True,
             ) as smtp_send:
-                with self.app.test_request_context(
-                    "/api/auth/register",
-                    base_url="http://127.0.0.1:5000",
-                ):
-                    self.assertTrue(send_parental_consent_email(consent, "12345678"))
+                with patch(
+                    "api.auth.parental_consent.render_template",
+                    return_value="<html>consent email</html>",
+                ) as render_template:
+                    with self.app.test_request_context(
+                        "/api/auth/register",
+                        base_url="http://127.0.0.1:5000",
+                    ):
+                        self.assertTrue(
+                            send_parental_consent_email(consent, "12345678")
+                        )
             email_body = smtp_send.call_args.args[2]
+            self.assertEqual(
+                smtp_send.call_args.kwargs["html_body"],
+                "<html>consent email</html>",
+            )
+            self.assertEqual(
+                render_template.call_args.args[0],
+                "emails/parental_consent.html",
+            )
+            self.assertEqual(render_template.call_args.kwargs["code"], "12345678")
 
         link = next(line for line in email_body.splitlines() if "/refuse?" in line)
         parsed = urlparse(link)

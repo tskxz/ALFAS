@@ -9,14 +9,26 @@ from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 
 from apscheduler.schedulers.background import BackgroundScheduler
-from flask import Blueprint, Response, current_app, jsonify, request, url_for
+from flask import (
+    Blueprint,
+    Response,
+    current_app,
+    jsonify,
+    render_template,
+    request,
+    url_for,
+)
 from sqlalchemy.exc import SQLAlchemyError
 
 from db import db
 from models import ParentalConsentRequest, User, Userstate
 
 
-parental_consent_bp = Blueprint("parental_consent", __name__)
+parental_consent_bp = Blueprint(
+    "parental_consent",
+    __name__,
+    template_folder="../../templates",
+)
 CONSENT_CLEANUP_SCHEDULER_KEY = "parental_consent_cleanup_scheduler"
 CONSENT_CLEANUP_INTERVAL_SECONDS = 60
 CONSENT_CODE_LENGTH = 8
@@ -72,7 +84,7 @@ def issue_consent_code(user_id, request_expires_at):
     return code, code_hash, code_expires_at
 
 
-def _smtp_send(recipient, subject, body):
+def _smtp_send(recipient, subject, body, html_body=None):
     host = os.environ.get("SMTP_HOST")
     if not host:
         current_app.logger.warning("SMTP_HOST não está configurado; email não enviado.")
@@ -83,6 +95,8 @@ def _smtp_send(recipient, subject, body):
     message["From"] = os.environ.get("SMTP_FROM", "noreply@alfas.local")
     message["Subject"] = subject
     message.set_content(body)
+    if html_body:
+        message.add_alternative(html_body, subtype="html")
 
     try:
         port = int(os.environ.get("SMTP_PORT", "587"))
@@ -130,10 +144,19 @@ def send_parental_consent_email(consent_request, code):
         "Se não autoriza este registo, cancele-o aqui:\n"
         f"{refusal_url}\n"
     )
+    html_body = render_template(
+        "emails/parental_consent.html",
+        guardian_name=consent_request.guardian_name,
+        request_id=consent_request.id,
+        code=code,
+        code_expires_at=consent_request.code_expires_at.isoformat(),
+        refusal_url=refusal_url,
+    )
     return _smtp_send(
         consent_request.guardian_email,
         "Código de consentimento parental - ALFAS",
         body,
+        html_body=html_body,
     )
 
 

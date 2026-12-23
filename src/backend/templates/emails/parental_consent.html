@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="x-apple-disable-message-reformatting">
+  <meta name="color-scheme" content="light">
+  <meta name="supported-color-schemes" content="light">
+  <title>Consentimento parental — alfas</title>
+  <style>
+    body { margin: 0; padding: 0; width: 100% !important; -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+    table { border-collapse: collapse; }
+    a { color: #2F7A73; }
+    @media only screen and (max-width: 620px) {
+      .container { width: 100% !important; }
+      .px { padding-left: 22px !important; padding-right: 22px !important; }
+      .hero-title { font-size: 30px !important; line-height: 36px !important; }
+      .hero-italic { font-size: 28px !important; line-height: 36px !important; }
+      .code { font-size: 28px !important; letter-spacing: 6px !important; }
+      .logo-word { font-size: 22px !important; }
+    }
+  </style>
+</head>
+<body style="margin:0; padding:0; background-color:#F6F5EF;">
+  <div style="display:none; max-height:0; overflow:hidden; mso-hide:all; font-size:1px; line-height:1px; color:#F6F5EF;">
+    Pedido de consentimento parental para um registo de menor. Código válido até {{ code_expires_at }} UTC.
+  </div>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F6F5EF; width:100%;">
+    <tr>
+      <td align="center" style="padding:32px 12px 40px 12px;">
+
+        <table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px; max-width:600px; background-color:#F6F5EF; border:1px solid #E7E4D9; border-radius:24px; overflow:hidden;">
+
+          <!-- Cabeçalho -->
+          <tr>
+            <td class="px" style="background-color:#FFFFFF; padding:22px 32px; border-bottom:1px solid #EFEDE3;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td width="36" valign="middle" style="width:36px;">
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="background-color:#4C9E93; border-radius:10px;">
+                      <tr>
+                        <td width="36" height="36" align="center" valign="middle" style="width:36px; height:36px; font-family:Georgia, 'Times New Roman', serif; font-size:19px; line-height:36px; font-weight:bold; color:#FFFFFF;">A</td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td valign="middle" style="padding-left:11px;">
+                    <div class="logo-word" style="font-family:Georgia, 'Times New Roman', serif; font-size:25px; line-height:26px; font-weight:bold; color:#1E3A52; letter-spacing:-0.3px;">alfas</div>
+                    <div style="font-family:Arial, Helvetica, sans-serif; font-size:9px; line-height:14px; letter-spacing:1.8px; text-transform:uppercase; color:#2F7A73; font-weight:bold; padding-top:2px;">Literacia em Saúde</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Hero -->
+          <tr>
+            <td class="px" style="padding:38px 32px 6px 32px;">
+              <p style="margin:0 0 16px 0; font-family:Arial, Helvetica, sans-serif; font-size:11px; line-height:16px; letter-spacing:2.2px; text-transform:uppercase; color:#2F7A73; font-weight:bold;">Consentimento parental</p>
+              <h1 class="hero-title" style="margin:0 0 4px 0; font-family:Georgia, 'Times New Roman', serif; font-size:34px; line-height:42px; font-weight:bold; color:#1E3A52; letter-spacing:-0.5px;">Olá, {{ guardian_name }}.</h1>
+              <p class="hero-italic" style="margin:0 0 20px 0; font-family:Georgia, 'Times New Roman', serif; font-size:32px; line-height:42px; font-style:italic; color:#3D8A80; letter-spacing:-0.3px;">Falta só a sua autorização.</p>
+              <p style="margin:0; font-family:-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size:16px; line-height:26px; color:#4A6072;">Foi solicitado o consentimento parental para um registo de menor.</p>
+            </td>
+          </tr>
+
+          <!-- Cartão do código -->
+          <tr>
+            <td class="px" style="padding:26px 32px 0 32px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#FFFFFF; border:1px solid #E7E4D9; border-radius:20px;">
+                <tr>
+                  <td style="padding:26px 24px 24px 24px;">
+
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F1E7D3; border-radius:16px;">
+                      <tr>
+                        <td align="center" style="padding:26px 16px 24px 16px;">
+                          <p style="margin:0 0 12px 0; font-family:Arial, Helvetica, sans-serif; font-size:11px; line-height:16px; letter-spacing:2.2px; text-transform:uppercase; color:#2F7A73; font-weight:bold;">Código de verificação</p>
+                          <p class="code" style="margin:0 0 14px 0; font-family:Arial, Helvetica, sans-serif; font-size:36px; line-height:44px; font-weight:bold; letter-spacing:10px; color:#1E3A52;">{{ code }}</p>
+                          <p style="margin:0; font-family:-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size:14px; line-height:22px; color:#5C6E7C;">O código é válido até <strong style="color:#1E3A52;">{{ code_expires_at }} UTC</strong>.</p>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <p style="margin:22px 0 20px 0; font-family:-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size:16px; line-height:26px; color:#1E3A52;">Introduza o código no site para autorizar o registo.</p>
+
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td style="border-top:1px solid #EFEDE3; padding-top:18px;">
+                          <p style="margin:0 0 6px 0; font-family:Arial, Helvetica, sans-serif; font-size:11px; line-height:16px; letter-spacing:2.2px; text-transform:uppercase; color:#7B8B97; font-weight:bold;">Referência do pedido</p>
+                          <p style="margin:0; font-family:'Courier New', Courier, monospace; font-size:15px; line-height:22px; font-weight:bold; color:#1E3A52;">{{ request_id }}</p>
+                        </td>
+                      </tr>
+                    </table>
+
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Recusa -->
+          <tr>
+            <td class="px" style="padding:16px 32px 0 32px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#E6E1EE; border-radius:20px;">
+                <tr>
+                  <td style="padding:26px 24px;">
+                    <p style="margin:0 0 6px 0; font-family:Arial, Helvetica, sans-serif; font-size:11px; line-height:16px; letter-spacing:2.2px; text-transform:uppercase; color:#5A4E72; font-weight:bold;">Não autoriza este registo?</p>
+                    <p style="margin:0 0 18px 0; font-family:-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size:15px; line-height:24px; color:#1E3A52;">Cancele o pedido com um clique. Não é preciso justificar nada.</p>
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td align="center" bgcolor="#FFFFFF" style="border:1.5px solid #1E3A52; border-radius:10px;">
+                          <a href="{{ refusal_url }}" target="_blank" style="display:inline-block; padding:12px 22px; font-family:-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size:15px; line-height:20px; font-weight:bold; color:#1E3A52; text-decoration:none;">Cancelar o registo</a>
+                        </td>
+                      </tr>
+                    </table>
+                    <p style="margin:16px 0 0 0; font-family:-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size:12px; line-height:20px; color:#5C6E7C; word-break:break-all;">Se preferir, copie esta ligação:<br><a href="{{ refusal_url }}" target="_blank" style="color:#2F7A73;">{{ refusal_url }}</a></p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Rodapé -->
+          <tr>
+            <td class="px" style="padding:26px 32px 32px 32px;">
+              <p style="margin:0; font-family:-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size:12px; line-height:20px; color:#7B8B97;">Recebeu este email porque foi indicado como responsável legal num pedido de registo. Por segurança, não partilhe este código com ninguém.</p>
+            </td>
+          </tr>
+          <tr>
+            <td class="px" style="background-color:#1E3A52; padding:24px 32px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td valign="middle" style="font-family:Georgia, 'Times New Roman', serif; font-size:20px; line-height:24px; font-weight:bold; color:#FFFFFF;">alfas</td>
+                  <td align="right" valign="middle" style="font-family:-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size:11px; line-height:18px; letter-spacing:0.6px; color:#A9C3D1;">Aprender hoje para cuidar melhor amanhã.</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+        </table>
+
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
