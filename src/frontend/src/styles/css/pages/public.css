@@ -1046,6 +1046,57 @@ button:focus-visible {
   min-width: 0;
 }
 
+.activity-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.activity-favorite {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  margin: -7px -7px 0 0;
+  border: 1px solid #dce8e2;
+  border-radius: 50%;
+  background: #fff;
+  color: #638278;
+  font: inherit;
+  font-size: 21px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.activity-favorite:hover:not(:disabled),
+.activity-favorite.is-favorite {
+  border-color: #e8c85b;
+  background: #fff8df;
+  color: #b48b16;
+}
+
+.activity-favorite:focus-visible {
+  outline: 3px solid rgba(57, 142, 143, .25);
+  outline-offset: 2px;
+}
+
+.activity-favorite:disabled {
+  cursor: wait;
+  opacity: .6;
+}
+
+.favorites-notice {
+  margin: 0 0 18px;
+  padding: 12px 15px;
+  border-radius: 8px;
+  background: #fff0ed;
+  color: #a84537;
+  font-size: 12px;
+}
+
 .activity-meta {
   display: flex;
   align-items: center;

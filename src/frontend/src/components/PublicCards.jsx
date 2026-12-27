@@ -107,7 +107,12 @@ export function formatNewsDate(value) {
   }).format(date);
 }
 
-export function ActivityCard({ activity }) {
+export function ActivityCard({
+  activity,
+  favorite,
+  onFavoriteToggle,
+  favoritePending = false,
+}) {
   const date = getActivityDate(activity.activity_datetime);
 
   return (
@@ -123,11 +128,25 @@ export function ActivityCard({ activity }) {
         )}
       </div>
       <div className="activity-details">
-        <div className="activity-meta">
-          <span className={`event-type${activity.activity_type === "Workshop" ? " workshop" : ""}`}>
-            {activity.activity_type || "Atividade"}
-          </span>
-          <span>{activity.healtharea_title || "Literacia em saúde"}</span>
+        <div className="activity-heading">
+          <div className="activity-meta">
+            <span className={`event-type${activity.activity_type === "Workshop" ? " workshop" : ""}`}>
+              {activity.activity_type || "Atividade"}
+            </span>
+            <span>{activity.healtharea_title || "Literacia em saúde"}</span>
+          </div>
+          {onFavoriteToggle && (
+            <button
+              type="button"
+              className={`activity-favorite${favorite ? " is-favorite" : ""}`}
+              aria-label={`${favorite ? "Remover" : "Adicionar"} ${activity.title} ${favorite ? "dos" : "aos"} favoritos`}
+              aria-pressed={Boolean(favorite)}
+              disabled={favoritePending}
+              onClick={() => onFavoriteToggle(activity)}
+            >
+              <span aria-hidden="true">{favorite ? "★" : "☆"}</span>
+            </button>
+          )}
         </div>
         <h3>{activity.title}</h3>
         <p>{activity.description}</p>

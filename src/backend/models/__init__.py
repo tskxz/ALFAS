@@ -19,6 +19,7 @@ from .quiztype import Quiztype
 from .qastate import Qastate
 from .news import News
 from .activity import Activity
+from .activity_user import ActivityUser
 from .content import Content
 from .contenttype import Contenttype
 from .revoked_token import RevokedToken
@@ -46,6 +47,7 @@ __all__ = [
     "Qastate",
     "News",
     "Activity",
+    "ActivityUser",
     "Content",
     "Contenttype",
     "RevokedToken",

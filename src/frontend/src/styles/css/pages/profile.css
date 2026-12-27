@@ -56,6 +56,47 @@
   font-size: 21px;
 }
 
+.profile-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 24px 0 0;
+  border-bottom: 1px solid #edf0ef;
+}
+
+.profile-tabs button {
+  padding: 11px 15px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #607a82;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.profile-tabs button.active {
+  border-bottom-color: #398e8f;
+  color: #173d54;
+}
+
+.profile-tabs button:focus-visible {
+  outline: 3px solid rgba(57, 142, 143, .2);
+  outline-offset: 2px;
+}
+
+.profile-tabs ~ div[role="tabpanel"] {
+  padding-top: 20px;
+}
+
+.profile-tabs ~ div[role="tabpanel"] .profile-form {
+  padding-top: 0;
+}
+
+.profile-favorites-list {
+  padding-top: 0;
+}
+
 .profile-form {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

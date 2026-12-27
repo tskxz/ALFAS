@@ -3,9 +3,19 @@ import { DataNotice, PageIntro, PublicLayout } from "../layouts/PublicLayout";
 import { LoadingMessage, PageHero, SectionHeading } from "../components/PublicComponents";
 import { ActivityCard, getActivityDate } from "../components/PublicCards";
 import usePublicContent from "../hooks/usePublicContent";
+import useActivityFavorites from "../hooks/useActivityFavorites";
+import { getAccessToken } from "../services/api";
 
 export default function Agenda() {
   const { items: activities, loading, notice } = usePublicContent("activities");
+  const authenticated = Boolean(getAccessToken());
+  const {
+    items: favoriteActivities,
+    loading: favoritesLoading,
+    pendingIds,
+    error: favoritesError,
+    toggleFavorite,
+  } = useActivityFavorites(authenticated);
   const sortedActivities = activities
     .filter((activity) => {
       const date = getActivityDate(activity.activity_datetime);
@@ -44,6 +54,11 @@ export default function Agenda() {
 
         <section className="section-wrap agenda-section" aria-labelledby="agenda-heading">
           <DataNotice notice={notice} />
+          {favoritesError && (
+            <div className="favorites-notice" role="alert">
+              Não foi possível atualizar os favoritos: {favoritesError}
+            </div>
+          )}
           <SectionHeading
             eyebrow="Encontros para aprender"
             title="Próximas atividades"
@@ -56,7 +71,13 @@ export default function Agenda() {
           ) : sortedActivities.length ? (
             <div className="activity-list">
               {sortedActivities.map((activity) => (
-                <ActivityCard key={activity.id || activity.title} activity={activity} />
+                <ActivityCard
+                  key={activity.id || activity.title}
+                  activity={activity}
+                  favorite={favoriteActivities.some((item) => item.id === activity.id)}
+                  favoritePending={favoritesLoading || pendingIds.has(activity.id)}
+                  onFavoriteToggle={authenticated ? toggleFavorite : undefined}
+                />
               ))}
             </div>
           ) : (

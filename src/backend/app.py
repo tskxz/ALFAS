@@ -20,6 +20,7 @@ from api.schoolyears.get_schoolyears import schoolyears_bp
 from api.genders.get_genders import genders_bp
 from api.users.profile import users_bp
 from api.resources import favorites_bp
+from api.activities import activity_favorites_bp
 import api.users.completed_resources  # noqa: F401  regista a rota no users_bp
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
@@ -27,6 +28,7 @@ from flask_limiter.util import get_remote_address
 # Carrega os modelos para o Flask-Migrate reconhecer as tabelas.
 from models import (
     Activity,
+    ActivityUser,
     Answer,
     Content,
     Contenttype,
@@ -73,6 +75,7 @@ app.register_blueprint(activities_bp, url_prefix="/api/public")
 app.register_blueprint(metrics_bp, url_prefix="/api/metrics")
 app.register_blueprint(users_bp, url_prefix="/api/users")
 app.register_blueprint(favorites_bp, url_prefix="/api")
+app.register_blueprint(activity_favorites_bp, url_prefix="/api")
 
 limiter = Limiter(
     get_remote_address,
