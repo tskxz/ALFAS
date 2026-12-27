@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from api.auth.tokens import create_access_token
 from api.metrics import metrics_bp
 from db import db
-from models import User, Userstate
+from models import RevokedToken, User, Userstate
 
 
 class UserMetricsTests(unittest.TestCase):
@@ -31,7 +31,7 @@ class UserMetricsTests(unittest.TestCase):
         with self.app.app_context():
             db.metadata.create_all(
                 bind=db.engine,
-                tables=[Userstate.__table__, User.__table__],
+                tables=[Userstate.__table__, User.__table__, RevokedToken.__table__],
             )
             active = Userstate(state="Ativo")
             pending = Userstate(state="Pendente")

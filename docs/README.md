@@ -23,6 +23,22 @@ Plataforma web de literacia em saúde desenvolvida para estudantes do ensino bá
 - **Backend:** Python com Flask
 - **Base de Dados:** MySQL / SQL Server
 
+## API de gestão de respostas
+
+As rotas abaixo exigem `Authorization: Bearer <token>` e o papel `Manager`, `Admin` ou `Administrator`. Todas devolvem JSON, exceto a remoção, que devolve `204 No Content`.
+
+| Método e rota | Descrição | Pedido / resposta |
+| --- | --- | --- |
+| `POST /api/questions/{question_id}/answers` | Cria uma opção para uma pergunta existente. | Corpo: `{"answer":"Texto","correct":false,"qastate_id":1}`. Devolve `201` e `{"answer":{"id":1,"answer":"Texto","question_id":2,"correct":false,"qastate_id":1}}`. |
+| `GET /api/questions/{question_id}/answers` | Lista as opções da pergunta por ID crescente. | Devolve `200` e `{"items":[{"id":1,"answer":"Texto","question_id":2,"correct":false,"qastate_id":1}]}`. |
+| `GET /api/answers/{answer_id}` | Consulta uma opção por ID. | Devolve `200` e `{"answer":{...}}`. |
+| `PATCH /api/answers/{answer_id}` | Atualiza um ou mais campos. | Corpo com qualquer subconjunto de `answer`, `correct` e `qastate_id`; devolve `200` e `{"answer":{...}}`. |
+| `DELETE /api/answers/{answer_id}` | Remove uma opção. | Devolve `204 No Content`. |
+
+`answer` tem de ser texto não vazio, `correct` tem de ser booleano JSON e `qastate_id` tem de identificar um estado existente. Erros de validação (incluindo estado inexistente) devolvem `400`; perguntas ou respostas inexistentes devolvem `404`; falta de autenticação devolve `401` e falta de papel autorizado devolve `403`.
+
+**Integridade histórica:** quando existe pelo menos um resultado em `quiz_user` para o questionário da pergunta, as opções desse questionário ficam imutáveis: criar, editar ou remover uma opção devolve `409 Conflict`. O modelo atual guarda a nota e a data do resultado, mas não guarda as opções submetidas, pelo que alterações posteriores impediriam auditar de forma fiável a nota histórica.
+
 ---
 
 ## Como Executar o Projeto
