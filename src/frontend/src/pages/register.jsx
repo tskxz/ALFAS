@@ -103,6 +103,73 @@ function RegistrationSuccess({ message }) {
   );
 }
 
+function ParentalConsentVerification({
+  requestId,
+  guardianEmail,
+  code,
+  feedback,
+  submitting,
+  resending,
+  onCodeChange,
+  onSubmit,
+  onResend,
+}) {
+  return (
+    <main className="registration-page">
+      <section className="registration-success-card verification-card" aria-labelledby="verification-title">
+        <BrandMark />
+        <span className="eyebrow">ALFAS · LITERACIA EM SAÚDE</span>
+        <h1 id="verification-title">Confirmação do encarregado</h1>
+        <p>
+          O código de 8 dígitos é enviado para <strong>{guardianEmail}</strong>.
+          Pede ao teu encarregado de educação que o introduza aqui para autorizar
+          e ativar a conta.
+        </p>
+
+        <form className="verification-form" onSubmit={onSubmit}>
+          <label className="field">
+            Código de consentimento
+            <input
+              name="consent_code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]{8}"
+              maxLength={8}
+              value={code}
+              onChange={onCodeChange}
+              placeholder="00000000"
+              aria-describedby="consent-code-hint"
+              required
+            />
+            <small id="consent-code-hint">O código tem 8 dígitos e é enviado por email.</small>
+          </label>
+
+          {feedback && (
+            <div className={`feedback ${feedback.type}`} role="alert">
+              {feedback.text}
+            </div>
+          )}
+
+          <button className="submit-button" type="submit" disabled={submitting || resending}>
+            {submitting ? "A validar…" : "Validar consentimento"}
+          </button>
+        </form>
+
+        <button
+          className="resend-code-button"
+          type="button"
+          onClick={onResend}
+          disabled={submitting || resending}
+        >
+          {resending ? "A enviar…" : "Reenviar código"}
+        </button>
+        <p className="muted">Referência do pedido: {requestId}</p>
+      </section>
+    </main>
+  );
+}
+
 function ProfileFields({ form, onChange }) {
   const isHigherEducation = form.schoolyear === "Ensino superior";
 
@@ -284,6 +351,10 @@ export default function Register() {
   const [feedback, setFeedback] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [consentRequestId, setConsentRequestId] = useState(null);
+  const [consentCode, setConsentCode] = useState("");
+  const [consentSubmitting, setConsentSubmitting] = useState(false);
+  const [resendingCode, setResendingCode] = useState(false);
 
   const age = getAge(form.birth_date);
   const isMinor = age !== null && age < 18;
@@ -332,12 +403,23 @@ export default function Register() {
       });
 
       const data = await response.json().catch(() => ({}));
+      const requestId = data.consent_request?.id ?? data.consent_request_id;
+      if (Number.isInteger(requestId) && requestId > 0) {
+        setConsentRequestId(requestId);
+      }
       if (!response.ok) {
         throw new Error(data.error || "Não foi possível concluir o registo. Tenta novamente.");
       }
 
-      setSubmitted(true);
-      setFeedback({ type: "success", text: data.message || "Registo concluído com sucesso." });
+      if (Number.isInteger(data.consent_request?.id)) {
+        setFeedback({
+          type: "success",
+          text: data.message || "Pedido de consentimento parental enviado.",
+        });
+      } else {
+        setSubmitted(true);
+        setFeedback({ type: "success", text: data.message || "Registo concluído com sucesso." });
+      }
     } catch (error) {
       setFeedback({
         type: "error",
@@ -348,8 +430,89 @@ export default function Register() {
     }
   }
 
+  async function handleConsentSubmit(event) {
+    event.preventDefault();
+    setFeedback(null);
+
+    if (!/^\d{8}$/.test(consentCode)) {
+      setFeedback({ type: "error", text: "Introduz o código de 8 dígitos recebido por email." });
+      return;
+    }
+
+    setConsentSubmitting(true);
+    try {
+      const response = await apiFetch("/api/parental-consent/respond", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          request_id: consentRequestId,
+          code: consentCode,
+          decision: "granted",
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || "Não foi possível validar o consentimento. Tenta novamente.");
+      }
+
+      setSubmitted(true);
+      setFeedback({
+        type: "success",
+        text: "Consentimento confirmado. O registo está ativo e já podes iniciar sessão.",
+      });
+    } catch (error) {
+      setFeedback({
+        type: "error",
+        text: error.message || "Não foi possível ligar ao servidor. Tenta novamente.",
+      });
+    } finally {
+      setConsentSubmitting(false);
+    }
+  }
+
+  async function handleResendCode() {
+    setFeedback(null);
+    setResendingCode(true);
+    try {
+      const response = await apiFetch(`/api/parental-consent/${consentRequestId}/resend`, {
+        method: "POST",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || "Não foi possível reenviar o código. Tenta novamente.");
+      }
+      setFeedback({
+        type: "success",
+        text: data.message || "Novo código enviado para o email do encarregado.",
+      });
+    } catch (error) {
+      setFeedback({
+        type: "error",
+        text: error.message || "Não foi possível ligar ao servidor. Tenta novamente.",
+      });
+    } finally {
+      setResendingCode(false);
+    }
+  }
+
   if (submitted) {
     return <RegistrationSuccess message={feedback?.text} />;
+  }
+
+  if (consentRequestId) {
+    return (
+      <ParentalConsentVerification
+        requestId={consentRequestId}
+        guardianEmail={form.guardian_email}
+        code={consentCode}
+        feedback={feedback}
+        submitting={consentSubmitting}
+        resending={resendingCode}
+        onCodeChange={(event) => setConsentCode(event.target.value.replace(/\D/g, "").slice(0, 8))}
+        onSubmit={handleConsentSubmit}
+        onResend={handleResendCode}
+      />
+    );
   }
 
   return (
