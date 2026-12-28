@@ -5,7 +5,11 @@ from sqlalchemy.dialects.mysql import BIGINT
 class ResourcelevelUser(db.Model):
     __tablename__ = "resourcelevel_user"
 
-    id = db.Column(BIGINT(unsigned=True), primary_key=True, autoincrement=True)
+    id = db.Column(
+        BIGINT(unsigned=True).with_variant(db.Integer, "sqlite"),
+        primary_key=True,
+        autoincrement=True,
+    )
     user_id = db.Column(
         BIGINT(unsigned=True),
         db.ForeignKey("users.id"),

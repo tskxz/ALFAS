@@ -5,7 +5,11 @@ from sqlalchemy.dialects.mysql import BIGINT
 class QuizUser(db.Model):
     __tablename__ = "quiz_user"
 
-    id = db.Column(BIGINT(unsigned=True), primary_key=True, autoincrement=True)
+    id = db.Column(
+        BIGINT(unsigned=True).with_variant(db.Integer, "sqlite"),
+        primary_key=True,
+        autoincrement=True,
+    )
     grade = db.Column(db.Numeric(5, 2), nullable=False)
     grade_date = db.Column(
         db.DateTime,
