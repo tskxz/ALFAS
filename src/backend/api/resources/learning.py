@@ -133,7 +133,7 @@ def _status(context):
             "completed"
             if context["final_completed"]
             else "available"
-            if context["content_completed"]
+            if context["diagnostic_completed"] and context["content_completed"]
             else "blocked"
         ),
     }
@@ -171,9 +171,11 @@ def get_learning_progress(resource_id):
                         "id": level.id,
                         "level": level.level,
                         "title": level.title,
-                        "description": level.description,
-                        "video_url": level.video_url,
-                        "pdf_url": level.pdf_url,
+                        "description": (
+                            level.description if level_status != "blocked" else None
+                        ),
+                        "video_url": level.video_url if level_status != "blocked" else None,
+                        "pdf_url": level.pdf_url if level_status != "blocked" else None,
                         "status": level_status,
                     }
                 )
@@ -208,7 +210,9 @@ def get_resource_quiz(resource_id, quiz_kind):
         context = _learning_context(resource, g.authenticated_user_id)
         if context is None:
             return jsonify({"error": "Os questionários deste recurso ainda não estão disponíveis."}), 409
-        if quiz_kind == "final" and not context["content_completed"]:
+        if quiz_kind == "final" and not (
+            context["diagnostic_completed"] and context["content_completed"]
+        ):
             return jsonify(
                 {"error": "Conclua o conteúdo do recurso antes do questionário final."}
             ), 403
@@ -361,7 +365,9 @@ def submit_resource_quiz(resource_id, quiz_kind):
         context = _learning_context(resource, g.authenticated_user_id)
         if context is None:
             return jsonify({"error": "Os questionários deste recurso ainda não estão disponíveis."}), 409
-        if quiz_kind == "final" and not context["content_completed"]:
+        if quiz_kind == "final" and not (
+            context["diagnostic_completed"] and context["content_completed"]
+        ):
             return jsonify(
                 {"error": "Conclua o conteúdo do recurso antes do questionário final."}
             ), 403
