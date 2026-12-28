@@ -10,6 +10,7 @@ import NotFound from "./pages/404.jsx";
 import Registar from "./pages/register.jsx";
 import Login from "./pages/login.jsx";
 import Profile from "./pages/profile.jsx";
+import { ResourceCatalog, ResourceLearning } from "./pages/resources.jsx";
 
 import ProtectedRoute from "./components/protectedroute.jsx";
 
@@ -47,6 +48,20 @@ const router = createBrowserRouter([
   {
     path: "/login",
     element: <Login />,
+    errorElement: <NotFound />,
+  },
+  {
+    path: "/recursos",
+    element: <ResourceCatalog />,
+    errorElement: <NotFound />,
+  },
+  {
+    path: "/recursos/:resourceId",
+    element: (
+      <ProtectedRoute>
+        <ResourceLearning />
+      </ProtectedRoute>
+    ),
     errorElement: <NotFound />,
   },
   {
