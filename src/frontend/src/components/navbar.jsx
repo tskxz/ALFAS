@@ -4,6 +4,7 @@ import { apiFetch, getAccessToken } from "../services/api";
 
 export const publicNavigation = [
   { to: "/areas-de-saude", label: "Áreas de saúde" },
+  { to: "/recursos", label: "Recursos" },
   { to: "/noticias", label: "Notícias" },
   { to: "/agenda", label: "Agenda" },
 ];

@@ -15,6 +15,7 @@ from .quiz import Quiz
 from .question import Question
 from .answer import Answer
 from .quiz_user import QuizUser
+from .quiz_user_answer import QuizUserAnswer
 from .quiztype import Quiztype
 from .qastate import Qastate
 from .news import News
@@ -42,6 +43,7 @@ __all__ = [
     "Question",
     "Answer",
     "QuizUser",
+    "QuizUserAnswer",
     "Quiztype",
     "Qastate",
     "News",
