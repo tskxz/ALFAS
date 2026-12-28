@@ -68,6 +68,12 @@ O servidor da API ficará em execução em:
 
 Ao iniciar com `python app.py`, o backend aplica automaticamente as migrações pendentes antes de arrancar o servidor. Configure primeiro as credenciais e o nome da base de dados MySQL no ficheiro `.env`. Se a base de dados estiver indisponível ou uma migração falhar, o backend não inicia.
 
+Para inserir os recursos, níveis e questionários de demonstração, depois de aplicar as migrações, execute noutro terminal a partir de `src/backend`:
+
+```bash
+python run_seeder.py
+```
+
 #### Migrações da base de dados
 
 Sempre que alterar os modelos e precisar de atualizar o esquema da base de dados, execute os comandos a partir de `src/backend`:

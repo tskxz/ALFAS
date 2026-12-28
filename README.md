@@ -5,7 +5,7 @@ Plataforma web de literacia em saúde desenvolvida para estudantes do ensino bá
 ## Funcionalidades
 
 - **Formações:** Webinars e workshops temáticos com vídeos e materiais de apoio.
-- **Avaliação de Aprendizagem:** Questionários de diagnóstico inicial e final para medir a evolução do utilizador.
+- **Avaliação de Aprendizagem:** O diagnóstico desbloqueia o conteúdo; o questionário final fica disponível depois de concluir os níveis. Respostas e progresso são guardados por utilizador.
 - **Gamificação:** Atribuição de badges e certificados para pontuações a partir de 85% na avaliação final.
 - **Biblioteca:** Artigos, notícias de saúde, agenda de eventos e destaques geridos pelo backoffice.
 - **Consentimento Parental:** Validação de idade e recolha de autorização parental para menores.
