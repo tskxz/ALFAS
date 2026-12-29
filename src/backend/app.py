@@ -19,6 +19,7 @@ from api.public.news import news_bp
 from api.schoolyears.get_schoolyears import schoolyears_bp
 from api.genders.get_genders import genders_bp
 from api.users.profile import users_bp
+from api.resources import resources_bp, resourcelevels_bp
 from api.resources import favorites_bp
 import api.users.completed_resources  # noqa: F401  regista a rota no users_bp
 from flask_limiter import Limiter
@@ -72,6 +73,8 @@ app.register_blueprint(news_bp, url_prefix="/api/public")
 app.register_blueprint(activities_bp, url_prefix="/api/public")
 app.register_blueprint(metrics_bp, url_prefix="/api/metrics")
 app.register_blueprint(users_bp, url_prefix="/api/users")
+app.register_blueprint(resources_bp, url_prefix="/api")
+app.register_blueprint(resourcelevels_bp, url_prefix="/api")
 app.register_blueprint(favorites_bp, url_prefix="/api")
 
 limiter = Limiter(
