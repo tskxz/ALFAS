@@ -1,5 +1,6 @@
 ﻿import re
-from datetime import date
+from datetime import date, datetime, timedelta
+import os
 
 from flask import Blueprint, current_app, jsonify, request
 from sqlalchemy.exc import IntegrityError
@@ -7,6 +8,11 @@ from werkzeug.security import generate_password_hash
 
 from db import db
 from models import Gender, Role, RoleUser, Schoolyear, User, Userstate
+from models.parental_consent_request import ParentalConsentRequest
+from api.auth.parental_consent import (
+    issue_consent_code,
+    send_parental_consent_email,
+)
 
 register_bp = Blueprint('register', __name__)
 
@@ -23,11 +29,16 @@ def register():
         return jsonify({"error": "O pedido tem de conter um objeto JSON válido."}), 400
 
     required_fields = ("name", "email", "birth_date", "schoolyear", "gender", "password")
-    if any(
-        not isinstance(data.get(field), str) or not data[field].strip()
+    missing_fields = [
+        field
         for field in required_fields
-    ):
-        return jsonify({"error": "Preencha todos os campos obrigatórios."}), 400
+        if not isinstance(data.get(field), str) or not data[field].strip()
+    ]
+    if missing_fields:
+        return jsonify({
+            "error": "Preencha todos os campos obrigatórios.",
+            "fields": missing_fields,
+        }), 400
 
     name = str(data["name"]).strip()
     email = str(data["email"]).strip().lower()
@@ -94,15 +105,13 @@ def register():
         return jsonify({"error": "O email do encarregado de educação tem de ser texto."}), 400
     guardian_name = (guardian_name_value or "").strip()
     guardian_email = (guardian_email_value or "").strip().lower()
-    parental_consent = data.get("parental_consent") is True
+    parental_consent = False
 
     if is_minor:
         if not guardian_name or len(guardian_name) > 255:
             return jsonify({"error": "Indique o nome do encarregado de educação (até 255 caracteres)."}), 400
         if not _is_valid_email(guardian_email):
             return jsonify({"error": "Indique um email válido para o encarregado de educação."}), 400
-        if not parental_consent:
-            return jsonify({"error": "É necessário o consentimento do encarregado de educação."}), 400
     else:
         guardian_name = None
         guardian_email = None
@@ -162,6 +171,30 @@ def register():
         db.session.add(user)
         db.session.flush()
         db.session.add(RoleUser(user_id=user.id, role_id=user_role.id))
+
+        consent_request = None
+        consent_code = None
+        if is_minor:
+            try:
+                ttl_hours = int(os.environ.get("CONSENT_REQUEST_TTL_HOURS", "72"))
+            except ValueError:
+                ttl_hours = 72
+            consent_expires_at = datetime.utcnow() + timedelta(hours=ttl_hours)
+            consent_code, code_hash, code_expires_at = issue_consent_code(
+                user.id,
+                consent_expires_at,
+            )
+            consent_request = ParentalConsentRequest(
+                user_id=user.id,
+                guardian_name=guardian_name,
+                guardian_email=guardian_email,
+                code_hash=code_hash,
+                status="pendente",
+                expires_at=consent_expires_at,
+                code_expires_at=code_expires_at,
+                code_sent_at=datetime.utcnow(),
+            )
+            db.session.add(consent_request)
         db.session.commit()
     except IntegrityError:
         db.session.rollback()
@@ -172,6 +205,10 @@ def register():
             current_app.logger.exception("Erro ao verificar conflito de email no registo.")
         current_app.logger.exception("Erro de integridade ao criar a conta de utilizador.")
         return jsonify({"error": "Não foi possível concluir o registo. Tente novamente."}), 500
+    except RuntimeError:
+        db.session.rollback()
+        current_app.logger.exception("Configuração inválida para o código de consentimento.")
+        return jsonify({"error": "O serviço de consentimento não está configurado."}), 500
     except Exception:
         db.session.rollback()
         current_app.logger.exception("Erro ao criar a conta de utilizador.")
@@ -182,6 +219,23 @@ def register():
         if is_minor
         else "Registo concluído com sucesso."
     )
+    if is_minor and consent_request is not None:
+        if not send_parental_consent_email(consent_request, consent_code):
+            consent_request.code_sent_at = None
+            db.session.commit()
+            return jsonify({
+                "error": "O registo ficou pendente, mas não foi possível enviar o código.",
+                "consent_request_id": consent_request.id,
+            }), 503
+        return jsonify({
+            "message": message,
+            "consent_request": {
+                "id": consent_request.id,
+                "status": "pendente",
+                "expires_at": consent_request.expires_at.isoformat(),
+                "code_expires_at": consent_request.code_expires_at.isoformat(),
+            },
+        }), 201
     return jsonify({"message": message}), 201
 
 
