@@ -256,6 +256,19 @@ class AuthEndpointTests(unittest.TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.get_json(), {"message": "Pedido de registo recebido."})
 
+    def test_register_reports_missing_required_fields(self):
+        self.app.register_blueprint(register_bp, url_prefix="/api")
+        response = self.client.post(
+            "/api/register",
+            json={"name": "Utilizador Teste", "email": "user@example.pt"},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.get_json()["fields"],
+            ["birth_date", "schoolyear", "gender", "password"],
+        )
+
     def test_rate_limiting_blocks_excessive_login_attempts_with_429(self):
         limiter = Limiter(get_remote_address, app=self.app, storage_uri="memory://")
         limiter.limit("5 per minute")(auth_bp)

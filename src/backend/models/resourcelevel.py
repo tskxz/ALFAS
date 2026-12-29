@@ -5,7 +5,11 @@ from sqlalchemy.dialects.mysql import BIGINT, INTEGER
 class Resourcelevel(db.Model):
     __tablename__ = "resourcelevels"
 
-    id = db.Column(BIGINT(unsigned=True), primary_key=True, autoincrement=True)
+    id = db.Column(
+        BIGINT(unsigned=True).with_variant(db.Integer, "sqlite"),
+        primary_key=True,
+        autoincrement=True,
+    )
     level = db.Column(INTEGER(unsigned=True), nullable=False, default=1, server_default="1")
     title = db.Column(db.String(255), nullable=False)
     description = db.Column(db.Text, nullable=True)
@@ -21,3 +25,6 @@ class Resourcelevel(db.Model):
         db.ForeignKey("resourcestates.id"),
         nullable=False,
     )
+
+    resource = db.relationship("Resource")
+    resourcestate = db.relationship("Resourcestate")

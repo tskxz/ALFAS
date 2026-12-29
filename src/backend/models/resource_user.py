@@ -4,8 +4,19 @@ from sqlalchemy.dialects.mysql import BIGINT
 
 class ResourceUser(db.Model):
     __tablename__ = "resource_user"
+    __table_args__ = (
+        db.UniqueConstraint(
+            "user_id",
+            "resource_id",
+            name="uq_resource_user_user_resource",
+        ),
+    )
 
-    id = db.Column(BIGINT(unsigned=True), primary_key=True, autoincrement=True)
+    id = db.Column(
+        BIGINT(unsigned=True).with_variant(db.Integer, "sqlite"),
+        primary_key=True,
+        autoincrement=True,
+    )
     user_id = db.Column(
         BIGINT(unsigned=True),
         db.ForeignKey("users.id", ondelete="CASCADE", onupdate="CASCADE"),
