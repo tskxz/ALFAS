@@ -4,7 +4,16 @@ from sqlalchemy.orm import selectinload
 
 from api.auth.authorization import role_required
 from db import db
-from models import Qastate, Quiz, QuizUser, Quiztype, Resource, Resourcestate
+from models import (
+    Answer,
+    Qastate,
+    Question,
+    Quiz,
+    QuizUser,
+    Quiztype,
+    Resource,
+    Resourcestate,
+)
 
 
 quizzes_bp = Blueprint("quizzes", __name__)
@@ -196,10 +205,13 @@ def delete_quiz(quiz_id):
         quiz = db.session.get(Quiz, quiz_id)
         if quiz is None:
             return jsonify({"error": "Questionário não encontrado."}), 404
-        if QuizUser.query.filter_by(quiz_id=quiz_id).first():
-            return jsonify({
-                "error": "O questionário tem resultados associados e não pode ser removido."
-            }), 409
+
+        question_ids = db.select(Question.id).filter_by(quiz_id=quiz_id)
+        Answer.query.filter(Answer.question_id.in_(question_ids)).delete(
+            synchronize_session=False
+        )
+        Question.query.filter_by(quiz_id=quiz_id).delete(synchronize_session=False)
+        QuizUser.query.filter_by(quiz_id=quiz_id).delete(synchronize_session=False)
         db.session.delete(quiz)
         db.session.commit()
     except IntegrityError:

@@ -11,9 +11,11 @@ from api.auth.tokens import create_access_token
 from api.quiz import quizzes_bp
 from db import db
 from models import (
+    Answer,
     Gender,
     Healtharea,
     Qastate,
+    Question,
     Quiz,
     QuizUser,
     Quiztype,
@@ -49,6 +51,8 @@ class QuizManagementTests(unittest.TestCase):
             Quiztype.__table__,
             Qastate.__table__,
             Quiz.__table__,
+            Question.__table__,
+            Answer.__table__,
             QuizUser.__table__,
             RevokedToken.__table__,
         ]
@@ -250,10 +254,27 @@ class QuizManagementTests(unittest.TestCase):
             403,
         )
 
-    def test_cannot_delete_quiz_with_results(self):
+    def test_delete_quiz_removes_results_questions_and_answers(self):
         headers = self._headers("Admin")
         quiz_id = self._create_quiz().get_json()["quiz"]["id"]
         with self.app.app_context():
+            question = Question(
+                id=1,
+                title="Pergunta associada",
+                quiz_id=quiz_id,
+                qastate_id=self.published_state_id,
+            )
+            db.session.add(question)
+            db.session.flush()
+            db.session.add(
+                Answer(
+                    id=1,
+                    answer="Resposta associada",
+                    question_id=question.id,
+                    correct=True,
+                    qastate_id=self.published_state_id,
+                )
+            )
             db.session.add(
                 QuizUser(
                     id=1,
@@ -265,9 +286,12 @@ class QuizManagementTests(unittest.TestCase):
             db.session.commit()
 
         response = self.client.delete(f"/api/quizzes/{quiz_id}", headers=headers)
-        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.status_code, 204)
         with self.app.app_context():
-            self.assertIsNotNone(db.session.get(Quiz, quiz_id))
+            self.assertIsNone(db.session.get(Quiz, quiz_id))
+            self.assertIsNone(db.session.get(Question, 1))
+            self.assertIsNone(db.session.get(Answer, 1))
+            self.assertIsNone(db.session.get(QuizUser, 1))
 
 
 if __name__ == "__main__":
