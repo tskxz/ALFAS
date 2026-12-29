@@ -17,6 +17,7 @@ from models import (
     Qastate,
     Question,
     Quiz,
+    QuizUser,
     Quiztype,
     Resourcestate,
     Resourcetype,
@@ -50,6 +51,7 @@ class QuestionManagementTests(unittest.TestCase):
             Quiztype.__table__,
             Qastate.__table__,
             Quiz.__table__,
+            QuizUser.__table__,
             Question.__table__,
             Answer.__table__,
             RevokedToken.__table__,
@@ -134,7 +136,7 @@ class QuestionManagementTests(unittest.TestCase):
         deleted = self.client.delete(f"{url}/{question_id}", headers=headers)
         self.assertEqual(deleted.status_code, 204)
 
-    def test_registered_users_hide_draft_questions(self):
+    def test_question_get_routes_require_management_role(self):
         manager_headers = self._headers("Manager")
         url = f"/api/quizzes/{self.quiz_id}/questions"
         published = self.client.post(url, headers=manager_headers, json=self._payload())
@@ -147,13 +149,49 @@ class QuestionManagementTests(unittest.TestCase):
         draft_id = draft.get_json()["question"]["id"]
         registered_headers = self._headers("Registado")
 
-        listed = self.client.get(url, headers=registered_headers)
+        self.assertEqual(self.client.get(url, headers=registered_headers).status_code, 403)
+        self.assertEqual(
+            self.client.get(f"{url}/{draft_id}", headers=registered_headers).status_code,
+            403,
+        )
+        listed = self.client.get(url, headers=manager_headers)
+        self.assertEqual(
+            [item["id"] for item in listed.get_json()["items"]],
+            [published_id, draft_id],
+        )
+
+    def test_registered_users_can_consume_only_published_questions(self):
+        manager_headers = self._headers("Manager")
+        url = f"/api/quizzes/{self.quiz_id}/questions"
+        published = self.client.post(url, headers=manager_headers, json=self._payload())
+        draft = self.client.post(
+            url,
+            headers=manager_headers,
+            json=self._payload(self.draft_state_id),
+        )
+        published_id = published.get_json()["question"]["id"]
+        draft_id = draft.get_json()["question"]["id"]
+        consumption_url = f"/api/quizzes/{self.quiz_id}/consumption/questions"
+        registered_headers = self._headers("Registado")
+
+        listed = self.client.get(consumption_url, headers=registered_headers)
+        self.assertEqual(listed.status_code, 200)
         self.assertEqual(
             [item["id"] for item in listed.get_json()["items"]],
             [published_id],
         )
         self.assertEqual(
-            self.client.get(f"{url}/{draft_id}", headers=registered_headers).status_code,
+            self.client.get(
+                f"{consumption_url}/{published_id}",
+                headers=registered_headers,
+            ).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.get(
+                f"{consumption_url}/{draft_id}",
+                headers=registered_headers,
+            ).status_code,
             404,
         )
 
@@ -217,6 +255,61 @@ class QuestionManagementTests(unittest.TestCase):
         with self.app.app_context():
             self.assertIsNone(Answer.query.filter_by(question_id=question_id).first())
             self.assertIsNone(db.session.get(Question, question_id))
+
+    def test_submissions_prevent_question_edits_and_removal(self):
+        manager_headers = self._headers("Manager")
+        url = f"/api/quizzes/{self.quiz_id}/questions"
+        created = self.client.post(url, headers=manager_headers, json=self._payload())
+        question_id = created.get_json()["question"]["id"]
+
+        with self.app.app_context():
+            user = User(
+                name="Utilizador de teste",
+                gender_id=Gender.query.first().id,
+                schoolyear_id=Schoolyear.query.first().id,
+                birth_date=date(2000, 1, 1),
+                email="history-test@example.com",
+                password="hashed-test-password",
+                userstate_id=Userstate.query.first().id,
+            )
+            db.session.add(user)
+            db.session.flush()
+            submission = QuizUser(
+                id=1,
+                grade=90,
+                user_id=user.id,
+                quiz_id=self.quiz_id,
+            )
+            answer = Answer(
+                answer="Praticar respiração",
+                question_id=question_id,
+                correct=True,
+                qastate_id=self.published_state_id,
+            )
+            db.session.add_all([submission, answer])
+            db.session.commit()
+            submission_id = submission.id
+            answer_id = answer.id
+
+        updated = self.client.patch(
+            f"{url}/{question_id}",
+            headers=manager_headers,
+            json={"title": "Pergunta alterada"},
+        )
+        self.assertEqual(updated.status_code, 409)
+        removed = self.client.delete(
+            f"{url}/{question_id}",
+            headers=manager_headers,
+        )
+        self.assertEqual(removed.status_code, 409)
+
+        with self.app.app_context():
+            self.assertEqual(
+                db.session.get(Question, question_id).title,
+                self._payload()["title"],
+            )
+            self.assertIsNotNone(db.session.get(Answer, answer_id))
+            self.assertIsNotNone(db.session.get(QuizUser, submission_id))
 
 
 if __name__ == "__main__":

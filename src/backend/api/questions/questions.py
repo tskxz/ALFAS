@@ -1,44 +1,15 @@
-from flask import Blueprint, current_app, g, jsonify, request
+from flask import Blueprint, current_app, jsonify, request
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import aliased, selectinload
 
 from api.auth.authorization import role_required
 from db import db
-from models import Answer, Qastate, Question, Quiz, Resource, Resourcestate
+from models import Answer, Qastate, Question, Quiz, QuizUser, Resource, Resourcestate
 
 
 questions_bp = Blueprint("questions", __name__)
 QUESTION_FIELDS = {"title", "qastate_id"}
 REQUIRED_FIELDS = {"title", "qastate_id"}
-MANAGEMENT_ROLES = {"admin", "administrator", "manager"}
-
-
-def _is_management_user():
-    return bool(
-        MANAGEMENT_ROLES
-        & {role.strip().lower() for role in g.authenticated_roles}
-    )
-
-
-def _visible_questions_query(quiz_id):
-    query = Question.query.options(
-        selectinload(Question.quiz),
-        selectinload(Question.qastate),
-    ).filter_by(quiz_id=quiz_id)
-    if not _is_management_user():
-        question_state = aliased(Qastate)
-        quiz_state = aliased(Qastate)
-        query = (
-            query.join(question_state, Question.qastate_id == question_state.id)
-            .join(Quiz, Question.quiz_id == Quiz.id)
-            .join(quiz_state, Quiz.qastate_id == quiz_state.id)
-            .join(Resource, Quiz.resource_id == Resource.id)
-            .join(Resourcestate, Resource.resourcestate_id == Resourcestate.id)
-            .filter(db.func.lower(db.func.trim(question_state.state)) == "publicado")
-            .filter(db.func.lower(db.func.trim(quiz_state.state)) == "publicado")
-            .filter(db.func.lower(db.func.trim(Resourcestate.state)) == "publicado")
-        )
-    return query
 
 
 def _serialize(question):
@@ -86,15 +57,62 @@ def _quiz_exists(quiz_id):
     return db.session.get(Quiz, quiz_id) is not None
 
 
+def _quiz_has_submissions(quiz_id):
+    return QuizUser.query.filter_by(quiz_id=quiz_id).first() is not None
+
+
+def _published_questions_query(quiz_id):
+    question_state = aliased(Qastate)
+    quiz_state = aliased(Qastate)
+    return (
+        Question.query.options(
+            selectinload(Question.quiz),
+            selectinload(Question.qastate),
+        )
+        .join(question_state, Question.qastate_id == question_state.id)
+        .join(Quiz, Question.quiz_id == Quiz.id)
+        .join(quiz_state, Quiz.qastate_id == quiz_state.id)
+        .join(Resource, Quiz.resource_id == Resource.id)
+        .join(Resourcestate, Resource.resourcestate_id == Resourcestate.id)
+        .filter(Question.quiz_id == quiz_id)
+        .filter(db.func.lower(db.func.trim(question_state.state)) == "publicado")
+        .filter(db.func.lower(db.func.trim(quiz_state.state)) == "publicado")
+        .filter(db.func.lower(db.func.trim(Resourcestate.state)) == "publicado")
+    )
+
+
 @questions_bp.get("/quizzes/<int:quiz_id>/questions")
-@role_required("Admin", "Administrator", "Manager", "Registado")
+@role_required("Admin", "Administrator", "Manager")
 def list_questions(quiz_id):
     try:
         if not _quiz_exists(quiz_id):
             return jsonify({"error": "Questionário não encontrado."}), 404
-        questions = _visible_questions_query(quiz_id).order_by(Question.id.asc()).all()
+        questions = (
+            Question.query.options(
+                selectinload(Question.quiz),
+                selectinload(Question.qastate),
+            )
+            .filter_by(quiz_id=quiz_id)
+            .order_by(Question.id.asc())
+            .all()
+        )
     except SQLAlchemyError:
         current_app.logger.exception("Erro ao consultar perguntas do questionário %s.", quiz_id)
+        return jsonify({"error": "Não foi possível carregar as perguntas."}), 500
+    return jsonify({"items": [_serialize(question) for question in questions]}), 200
+
+
+@questions_bp.get("/quizzes/<int:quiz_id>/consumption/questions")
+@role_required("Admin", "Administrator", "Manager", "Registado")
+def list_consumption_questions(quiz_id):
+    try:
+        if not _quiz_exists(quiz_id):
+            return jsonify({"error": "Questionário não encontrado."}), 404
+        questions = _published_questions_query(quiz_id).order_by(Question.id.asc()).all()
+    except SQLAlchemyError:
+        current_app.logger.exception(
+            "Erro ao consultar perguntas para consumo do questionário %s.", quiz_id
+        )
         return jsonify({"error": "Não foi possível carregar as perguntas."}), 500
     return jsonify({"items": [_serialize(question) for question in questions]}), 200
 
@@ -124,12 +142,36 @@ def create_question(quiz_id):
 
 
 @questions_bp.get("/quizzes/<int:quiz_id>/questions/<int:question_id>")
-@role_required("Admin", "Administrator", "Manager", "Registado")
+@role_required("Admin", "Administrator", "Manager")
 def get_question(quiz_id, question_id):
     try:
-        question = _visible_questions_query(quiz_id).filter_by(id=question_id).first()
+        question = (
+            Question.query.options(
+                selectinload(Question.quiz),
+                selectinload(Question.qastate),
+            )
+            .filter_by(id=question_id, quiz_id=quiz_id)
+            .first()
+        )
     except SQLAlchemyError:
         current_app.logger.exception("Erro ao consultar pergunta %s.", question_id)
+        return jsonify({"error": "Não foi possível carregar a pergunta."}), 500
+    if question is None:
+        return jsonify({"error": "Pergunta não encontrada neste questionário."}), 404
+    return jsonify({"question": _serialize(question)}), 200
+
+
+@questions_bp.get(
+    "/quizzes/<int:quiz_id>/consumption/questions/<int:question_id>"
+)
+@role_required("Admin", "Administrator", "Manager", "Registado")
+def get_consumption_question(quiz_id, question_id):
+    try:
+        question = _published_questions_query(quiz_id).filter_by(id=question_id).first()
+    except SQLAlchemyError:
+        current_app.logger.exception(
+            "Erro ao consultar pergunta %s para consumo.", question_id
+        )
         return jsonify({"error": "Não foi possível carregar a pergunta."}), 500
     if question is None:
         return jsonify({"error": "Pergunta não encontrada neste questionário."}), 404
@@ -153,6 +195,10 @@ def update_question(quiz_id, question_id):
         question = Question.query.filter_by(id=question_id, quiz_id=quiz_id).first()
         if question is None:
             return jsonify({"error": "Pergunta não encontrada neste questionário."}), 404
+        if _quiz_has_submissions(quiz_id):
+            return jsonify({
+                "error": "Não é possível editar perguntas de um questionário com submissões."
+            }), 409
         for field, value in values.items():
             setattr(question, field, value)
         db.session.commit()
@@ -174,6 +220,10 @@ def delete_question(quiz_id, question_id):
         question = Question.query.filter_by(id=question_id, quiz_id=quiz_id).first()
         if question is None:
             return jsonify({"error": "Pergunta não encontrada neste questionário."}), 404
+        if _quiz_has_submissions(quiz_id):
+            return jsonify({
+                "error": "Não é possível remover perguntas de um questionário com submissões."
+            }), 409
         Answer.query.filter_by(question_id=question_id).delete()
         db.session.delete(question)
         db.session.commit()
