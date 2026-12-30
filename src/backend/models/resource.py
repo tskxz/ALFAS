@@ -5,7 +5,11 @@ from sqlalchemy.dialects.mysql import BIGINT, INTEGER
 class Resource(db.Model):
     __tablename__ = "resources"
 
-    id = db.Column(BIGINT(unsigned=True), primary_key=True, autoincrement=True)
+    id = db.Column(
+        BIGINT(unsigned=True).with_variant(db.Integer, "sqlite"),
+        primary_key=True,
+        autoincrement=True,
+    )
     name = db.Column(db.String(255), nullable=False)
     description = db.Column(db.Text, nullable=True)
     healtharea_id = db.Column(
@@ -25,3 +29,7 @@ class Resource(db.Model):
     )
     img_url = db.Column(db.String(500), nullable=True)
     badge_url = db.Column(db.String(500), nullable=True)
+
+    healtharea = db.relationship("Healtharea")
+    resourcetype = db.relationship("Resourcetype")
+    resourcestate = db.relationship("Resourcestate")
