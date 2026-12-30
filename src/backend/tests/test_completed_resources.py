@@ -11,7 +11,7 @@ from api.auth.tokens import create_access_token
 from api.users.profile import users_bp
 import api.users.completed_resources  # noqa: F401
 from db import db
-from models import Resource, ResourceUser, User
+from models import Resource, ResourceUser, RevokedToken, User
 
 
 class CompletedResourcesTests(unittest.TestCase):
@@ -29,7 +29,12 @@ class CompletedResourcesTests(unittest.TestCase):
         with self.app.app_context():
             db.metadata.create_all(
                 bind=db.engine,
-                tables=[User.__table__, Resource.__table__, ResourceUser.__table__],
+                tables=[
+                    User.__table__,
+                    Resource.__table__,
+                    ResourceUser.__table__,
+                    RevokedToken.__table__,
+                ],
             )
             db.session.add_all([self._user(1), self._user(2)])
             db.session.add_all([self._resource(10, "Sono"), self._resource(11, "Stress")])
